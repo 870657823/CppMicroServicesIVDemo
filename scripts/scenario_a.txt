@@ -1,9 +1,9 @@
 greet 世界
-stop 5
+stop demo_greeter_provider
 greet 世界
-start 5
+start demo_greeter_provider
 greet 世界
-uninstall 5
+uninstall demo_greeter_provider
 install GreeterProvider.dll
 greet 世界
 quit

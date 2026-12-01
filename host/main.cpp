@@ -88,37 +88,37 @@ void PrintHelp()
             << "  services          列出服务注册表（接口/属性/来源 Bundle）\n"
             << "  greet <名字>      通过服务注册表调用当前最优的 IGreeter 实现\n"
             << "  install <文件>    安装并启动插件（可写 DLL 全路径，或 plugins 目录下的文件名）\n"
-            << "  start <id>        启动 Bundle（触发 Activator::Start）\n"
-            << "  stop <id>         停止 Bundle（触发 Activator::Stop，服务随之注销）\n"
-            << "  uninstall <id>    卸载 Bundle（注意：Windows 下已加载的 DLL 文件仍被进程占用）\n"
+            << "  start <id|符号名>     启动 Bundle（触发 Activator::Start）\n"
+            << "  stop <id|符号名>      停止 Bundle（触发 Activator::Stop，服务随之注销）\n"
+            << "  uninstall <id|符号名> 卸载 Bundle（注意：Windows 下已加载的 DLL 文件仍被进程占用）\n"
             << "  help              显示本帮助\n"
             << "  quit              停止框架并退出\n";
 }
 
-/// 按 ID 查找 Bundle；未找到返回无效 Bundle（GetBundleId 抛异常，用 try 判定）。
-Bundle FindBundleById(BundleContext ctx, long id)
+/// 按"数字 ID 或符号名"查找 Bundle（符号名让脚本不受插件增删导致的 ID 漂移影响）。
+/// 未找到返回无效 Bundle（默认构造）。
+Bundle FindBundle(BundleContext ctx, std::string const& idOrName)
 {
+  long id = -1;
+  try {
+    id = std::stol(idOrName);
+  } catch (...) {
+    // 不是纯数字 → 按符号名匹配
+  }
   for (auto const& b : ctx.GetBundles()) {
-    if (b.GetBundleId() == id)
+    if (id >= 0 ? (b.GetBundleId() == id) : (b.GetSymbolicName() == idOrName))
       return b;
   }
   return Bundle(); // 无效 Bundle
 }
 
-/// 对 start/stop/uninstall/update 四个命令的公共处理：解析 id、找 Bundle、执行、报状态。
-void HandleBundleAction(BundleContext ctx, std::string const& action, std::string const& idStr)
+/// 对 start/stop/uninstall 三个命令的公共处理：解析参数、找 Bundle、执行、报状态。
+void HandleBundleAction(BundleContext ctx, std::string const& action, std::string const& idOrName)
 {
-  long id = 0;
+  auto bundle = FindBundle(ctx, idOrName);
   try {
-    id = std::stol(idStr);
-  } catch (...) {
-    std::cout << "用法: " << action << " <Bundle数字ID>\n";
-    return;
-  }
-  auto bundle = FindBundleById(ctx, id);
-  try {
-    if (bundle.GetBundleId() != id) {
-      std::cout << "未找到 id=" << id << " 的 Bundle（用 list 查看现有 ID）\n";
+    if (!bundle) { // Bundle::operator bool —— 无效 Bundle 判空的标准方式
+      std::cout << "未找到 Bundle: " << idOrName << "（用 list 查看现有 ID 与符号名）\n";
       return;
     }
     if (action == "start")

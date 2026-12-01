@@ -1,0 +1,5 @@
+stop demo_greeter_provider
+start demo_greeter_provider
+uninstall demo_greeter_provider
+install GreeterProvider.dll
+quit
