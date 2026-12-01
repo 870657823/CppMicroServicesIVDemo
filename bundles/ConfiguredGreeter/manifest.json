@@ -1,0 +1,4 @@
+{
+  "bundle.symbolic_name" : "demo_greeter_configured",
+  "bundle.activator" : true
+}

@@ -21,6 +21,8 @@
 #include "cppmicroservices/FrameworkEvent.h"
 #include "cppmicroservices/FrameworkFactory.h"
 #include "cppmicroservices/ServiceEvent.h"
+#include "cppmicroservices/AnyMap.h"
+#include "cppmicroservices/cm/ConfigurationAdmin.hpp"
 
 #include <windows.h>
 
@@ -34,6 +36,9 @@
 
 namespace fs = std::filesystem;
 using namespace cppmicroservices;
+
+// CM 接口实际位于 cppmicroservices::service::cm 命名空间（3.8 版本现状）
+namespace cm = cppmicroservices::service::cm;
 
 namespace {
 
@@ -91,6 +96,7 @@ void PrintHelp()
             << "  start <id|符号名>     启动 Bundle（触发 Activator::Start）\n"
             << "  stop <id|符号名>      停止 Bundle（触发 Activator::Stop，服务随之注销）\n"
             << "  uninstall <id|符号名> 卸载 Bundle（注意：Windows 下已加载的 DLL 文件仍被进程占用）\n"
+            << "  config set <键> <值> 通过 ConfigurationAdmin 修改 ConfiguredGreeter 的配置（运行时生效）\n"
             << "  help              显示本帮助\n"
             << "  quit              停止框架并退出\n";
 }
@@ -204,6 +210,32 @@ void RunCommandLoop(BundleContext ctx)
           std::cout << "[错误] 文件不存在: " << file << "（已查找当前目录、plugins、available）\n";
         } else {
           InstallAndStart(ctx, { path });
+        }
+      }
+    } else if (cmd == "config") {
+      // config set <键> <值>：向 ConfigurationAdmin 投递新配置。
+      // ConfigurationAdmin 是 compendium 的 CM Bundle 提供的服务；
+      // 配置变化会被异步推送给 pid 匹配的 ManagedService（见 ConfiguredGreeter）。
+      std::string sub, key;
+      iss >> sub >> key;
+      std::string value;
+      std::getline(iss >> std::ws, value);
+      if (sub != "set" || key.empty() || value.empty()) {
+        std::cout << "用法: config set <键> <值>（例如: config set greeting 早上好）\n";
+      } else {
+        auto cmRef = ctx.GetServiceReference<cm::ConfigurationAdmin>();
+        if (!cmRef) {
+          std::cout << "[错误] ConfigurationAdmin 服务不可用（CM Bundle 未启动？）\n";
+        } else {
+          auto cm = ctx.GetService(cmRef);
+          // pid 与 ConfiguredGreeter 注册 ManagedService 时的 service.pid 对应
+          auto configuration = cm->GetConfiguration("demo.configuredgreeter");
+          AnyMap props(AnyMap::UNORDERED_MAP);
+          props[key] = value;
+          std::cout << "[config] 已提交配置 " << key << " = " << value
+                    << "（等待 CM 异步推送给 ManagedService...）\n";
+          // Update 返回 future：等推送完成再继续，保证后续 greet 看到的是新配置
+          configuration->Update(props).wait();
         }
       }
     } else if (cmd == "start" || cmd == "stop" || cmd == "uninstall") {
