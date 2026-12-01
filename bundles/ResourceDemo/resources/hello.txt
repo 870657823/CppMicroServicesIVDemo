@@ -1,0 +1,2 @@
+你好！我是嵌在 ResourceDemo.dll 二进制内部的资源文件。
+CppMicroServices 用 zip 段把资源缝进 Bundle，运行时无需磁盘文件即可读取。
