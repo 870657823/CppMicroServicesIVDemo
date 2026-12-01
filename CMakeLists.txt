@@ -63,13 +63,16 @@ function(add_demo_bundle _target)
   target_link_libraries(${_target} ${CppMicroServices_LIBRARIES} demo-common)
   target_include_directories(${_target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-  # DLL 产物放进 plugins 目录，host 启动时扫描该目录
+  # DLL 产物放进 host 同级的 plugins 目录（host 启动时扫描）。
+  # 显式写 $<CONFIG> 是为了阻止 VS 多配置生成器再自动追加一层 Debug/Release。
   set_target_properties(${_target} PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins)
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/plugins
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/plugins)
 endfunction()
 
 add_subdirectory(common)
 add_subdirectory(host)
 
 # 演示插件目录由后续开发任务逐个 add_subdirectory 到这里。
+add_subdirectory(bundles/GreeterProvider)
+add_subdirectory(bundles/GreeterClient)

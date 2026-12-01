@@ -11,16 +11,20 @@
 // ============================================================================
 
 #include "Console.h"
+#include "IGreeter.h"
 
 #include "cppmicroservices/Bundle.h"
 #include "cppmicroservices/BundleContext.h"
 #include "cppmicroservices/BundleEvent.h"
+#include "cppmicroservices/Constants.h"
 #include "cppmicroservices/Framework.h"
 #include "cppmicroservices/FrameworkEvent.h"
 #include "cppmicroservices/FrameworkFactory.h"
 #include "cppmicroservices/ServiceEvent.h"
 
 #include <windows.h>
+
+#include <io.h>
 
 #include <filesystem>
 #include <iostream>
@@ -81,18 +85,68 @@ void PrintHelp()
 {
   std::cout << "可用命令：\n"
             << "  list              列出所有 Bundle（ID/符号名/生命周期状态/文件位置）\n"
+            << "  services          列出服务注册表（接口/属性/来源 Bundle）\n"
+            << "  greet <名字>      通过服务注册表调用当前最优的 IGreeter 实现\n"
+            << "  install <文件>    安装并启动插件（可写 DLL 全路径，或 plugins 目录下的文件名）\n"
+            << "  start <id>        启动 Bundle（触发 Activator::Start）\n"
+            << "  stop <id>         停止 Bundle（触发 Activator::Stop，服务随之注销）\n"
+            << "  uninstall <id>    卸载 Bundle（注意：Windows 下已加载的 DLL 文件仍被进程占用）\n"
             << "  help              显示本帮助\n"
             << "  quit              停止框架并退出\n";
+}
+
+/// 按 ID 查找 Bundle；未找到返回无效 Bundle（GetBundleId 抛异常，用 try 判定）。
+Bundle FindBundleById(BundleContext ctx, long id)
+{
+  for (auto const& b : ctx.GetBundles()) {
+    if (b.GetBundleId() == id)
+      return b;
+  }
+  return Bundle(); // 无效 Bundle
+}
+
+/// 对 start/stop/uninstall/update 四个命令的公共处理：解析 id、找 Bundle、执行、报状态。
+void HandleBundleAction(BundleContext ctx, std::string const& action, std::string const& idStr)
+{
+  long id = 0;
+  try {
+    id = std::stol(idStr);
+  } catch (...) {
+    std::cout << "用法: " << action << " <Bundle数字ID>\n";
+    return;
+  }
+  auto bundle = FindBundleById(ctx, id);
+  try {
+    if (bundle.GetBundleId() != id) {
+      std::cout << "未找到 id=" << id << " 的 Bundle（用 list 查看现有 ID）\n";
+      return;
+    }
+    if (action == "start")
+      bundle.Start();
+    else if (action == "stop")
+      bundle.Stop();
+    else if (action == "uninstall")
+      bundle.Uninstall();
+    std::cout << "[" << action << "] " << bundle.GetSymbolicName()
+              << " 当前状态=" << demo::StateToChinese(bundle.GetState()) << "\n";
+  } catch (std::exception const& e) {
+    std::cout << "[错误] " << action << " 失败: " << e.what() << "\n";
+  }
 }
 
 /// 交互式命令循环。后续任务在此函数中增加新命令分支。
 void RunCommandLoop(BundleContext ctx)
 {
+  // 从脚本/管道读入时回显命令，让场景脚本的输出可读、可断言
+  bool const interactive = _isatty(_fileno(stdin)) != 0;
+
   std::string line;
   for (;;) {
     std::cout << "\ncms> " << std::flush;
     if (!std::getline(std::cin, line))
       break;
+    if (!interactive)
+      std::cout << line << "\n";
     std::istringstream iss(line);
     std::string cmd;
     iss >> cmd;
@@ -106,6 +160,49 @@ void RunCommandLoop(BundleContext ctx)
                   << "  状态=" << demo::StateToChinese(b.GetState()) << "\n"
                   << "        位置: " << b.GetLocation() << "\n";
       }
+    } else if (cmd == "services") {
+      // 空接口名 + 空过滤器 = 查询全部已注册服务
+      demo::PrintSection("服务注册表");
+      for (auto const& ref : ctx.GetServiceReferences("", "")) {
+        std::cout << "  接口: " << ref.GetProperty(Constants::OBJECTCLASS).ToString() << "\n"
+                  << "        service.id=" << ref.GetProperty(Constants::SERVICE_ID).ToString()
+                  << "  ranking=" << ref.GetProperty(Constants::SERVICE_RANKING).ToString()
+                  << "  来自: " << ref.GetBundle().GetSymbolicName() << "\n";
+      }
+    } else if (cmd == "greet") {
+      std::string name;
+      std::getline(iss >> std::ws, name);
+      if (name.empty())
+        name = "世界";
+      // GetServiceReference<T>() 返回"最优"服务：ranking 最高，其次 service.id 最小。
+      auto ref = ctx.GetServiceReference<demo::IGreeter>();
+      if (!ref) {
+        std::cout << "未找到问候服务（IGreeter）——服务提供方可能已停止或卸载。\n";
+      } else {
+        // GetService 返回 shared_ptr，生命周期由引用计数管理，
+        // 用完无需手动 UngetService（框架 3.x 也没有这个 API 了）。
+        auto greeter = ctx.GetService(ref);
+        if (greeter)
+          std::cout << "[greet] " << greeter->Greet(name) << "\n";
+      }
+    } else if (cmd == "install") {
+      std::string file;
+      std::getline(iss >> std::ws, file);
+      if (file.empty()) {
+        std::cout << "用法: install <DLL路径或plugins目录下的文件名>\n";
+      } else {
+        // 先按原样找（全路径），找不到则回退到 plugins 目录找同名文件
+        std::string path = fs::exists(file) ? file : ExeDir() + "\\plugins\\" + file;
+        if (!fs::exists(path)) {
+          std::cout << "[错误] 文件不存在: " << file << "\n";
+        } else {
+          InstallAndStart(ctx, { path });
+        }
+      }
+    } else if (cmd == "start" || cmd == "stop" || cmd == "uninstall") {
+      std::string idStr;
+      iss >> idStr;
+      HandleBundleAction(ctx, cmd, idStr);
     } else if (cmd == "help") {
       PrintHelp();
     } else if (cmd == "quit") {
