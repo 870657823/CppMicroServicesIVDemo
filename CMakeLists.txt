@@ -29,7 +29,12 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 # ----------------------------------------------------------------------------
 # add_demo_bundle(<目标名> BUNDLE_NAME <bundle符号名> SRCS <源文件>...
-#                 [RESOURCES <额外嵌入资源>...])
+#                 [RESOURCES <额外嵌入资源>...]
+#                 [OUTPUT_DIR <输出子目录，默认 plugins>])
+#
+# OUTPUT_DIR 说明：默认输出到 plugins（host 启动时自动安装并启动）；
+# 指定其它子目录（如 available）则构建到"待安装区"，启动时装不进去，
+# 用于演示运行中手动 install 的热插拔场景（例如 GreeterProviderV2）。
 #
 # 封装每个演示 Bundle 的构建样板（注意：这只是 CMake 构建辅助，
 # 框架 API 本身在各插件源码中保持原生写法，不做 C++ 层封装）：
@@ -40,9 +45,12 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 #   5. 输出到 bin/plugins，且 DEBUG_POSTFIX 为空（Debug/Release 文件名一致）
 # ----------------------------------------------------------------------------
 function(add_demo_bundle _target)
-  cmake_parse_arguments(_arg "" "BUNDLE_NAME" "SRCS;RESOURCES" ${ARGN})
+  cmake_parse_arguments(_arg "" "BUNDLE_NAME;OUTPUT_DIR" "SRCS;RESOURCES" ${ARGN})
   if(NOT _arg_BUNDLE_NAME)
     message(FATAL_ERROR "add_demo_bundle: 缺少 BUNDLE_NAME 参数")
+  endif()
+  if(NOT _arg_OUTPUT_DIR)
+    set(_arg_OUTPUT_DIR plugins)
   endif()
 
   set(_srcs ${_arg_SRCS})
@@ -63,11 +71,11 @@ function(add_demo_bundle _target)
   target_link_libraries(${_target} ${CppMicroServices_LIBRARIES} demo-common)
   target_include_directories(${_target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-  # DLL 产物放进 host 同级的 plugins 目录（host 启动时扫描）。
+  # DLL 产物放进 host 同级的指定子目录。
   # 显式写 $<CONFIG> 是为了阻止 VS 多配置生成器再自动追加一层 Debug/Release。
   set_target_properties(${_target} PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/plugins
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/plugins)
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/${_arg_OUTPUT_DIR}
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/${_arg_OUTPUT_DIR})
 endfunction()
 
 add_subdirectory(common)
@@ -76,3 +84,4 @@ add_subdirectory(host)
 # 演示插件目录由后续开发任务逐个 add_subdirectory 到这里。
 add_subdirectory(bundles/GreeterProvider)
 add_subdirectory(bundles/GreeterClient)
+add_subdirectory(bundles/GreeterProviderV2)

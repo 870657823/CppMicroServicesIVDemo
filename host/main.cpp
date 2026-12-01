@@ -191,10 +191,17 @@ void RunCommandLoop(BundleContext ctx)
       if (file.empty()) {
         std::cout << "用法: install <DLL路径或plugins目录下的文件名>\n";
       } else {
-        // 先按原样找（全路径），找不到则回退到 plugins 目录找同名文件
-        std::string path = fs::exists(file) ? file : ExeDir() + "\\plugins\\" + file;
+        // 先按原样找（全路径），找不到则依次回退到 plugins、available 目录找同名文件
+        std::string path = file;
+        for (auto const* dir : { "", "\\plugins\\", "\\available\\" }) {
+          std::string candidate = fs::exists(path) ? path : ExeDir() + dir + file;
+          if (fs::exists(candidate)) {
+            path = candidate;
+            break;
+          }
+        }
         if (!fs::exists(path)) {
-          std::cout << "[错误] 文件不存在: " << file << "\n";
+          std::cout << "[错误] 文件不存在: " << file << "（已查找当前目录、plugins、available）\n";
         } else {
           InstallAndStart(ctx, { path });
         }
