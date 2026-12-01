@@ -21,7 +21,7 @@ endif()
 # ConfigurationAdmin 组件：提供 cm 头文件与导入库（配置管理演示需要）；
 # 它依赖 usAsyncWorkService（组件名带 us 前缀是框架包命名的现状），须按序声明。
 find_package(CppMicroServices NO_MODULE REQUIRED
-  COMPONENTS Framework usAsyncWorkService ConfigurationAdmin)
+  COMPONENTS Framework usAsyncWorkService ConfigurationAdmin ServiceComponent)
 
 # CppMicroServices_DIR 形如 <prefix>/share/cppmicroservices3/cmake，向上三级即安装前缀
 get_filename_component(CMS_PREFIX "${CppMicroServices_DIR}/../../.." ABSOLUTE)
@@ -91,3 +91,4 @@ add_subdirectory(bundles/GreeterProviderV2)
 add_subdirectory(bundles/EventSpy)
 add_subdirectory(bundles/ResourceDemo)
 add_subdirectory(bundles/ConfiguredGreeter)
+add_subdirectory(bundles/DSGreeter)

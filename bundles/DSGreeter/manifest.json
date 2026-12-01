@@ -1,0 +1,16 @@
+{
+  "bundle.symbolic_name" : "demo_greeter_ds",
+  "scr" : {
+    "version" : 1,
+    "components" : [{
+      "implementation-class" : "demo::DSGreeterImpl",
+      "service" : {
+        "interfaces" : ["demo::IGreeter"]
+      },
+      "properties" : {
+        "version" : 3,
+        "service.ranking" : 2
+      }
+    }]
+  }
+}

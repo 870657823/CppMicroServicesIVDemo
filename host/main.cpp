@@ -101,6 +101,12 @@ void PrintHelp()
             << "  quit              停止框架并退出\n";
 }
 
+/// 安全打印服务属性：空 Any（该服务没有此属性）不能调 ToString()，会抛异常。
+std::string PropToString(Any const& prop)
+{
+  return prop.Empty() ? std::string("<无>") : prop.ToString();
+}
+
 /// 按"数字 ID 或符号名"查找 Bundle（符号名让脚本不受插件增删导致的 ID 漂移影响）。
 /// 未找到返回无效 Bundle（默认构造）。
 Bundle FindBundle(BundleContext ctx, std::string const& idOrName)
@@ -170,9 +176,9 @@ void RunCommandLoop(BundleContext ctx)
       // 空接口名 + 空过滤器 = 查询全部已注册服务
       demo::PrintSection("服务注册表");
       for (auto const& ref : ctx.GetServiceReferences("", "")) {
-        std::cout << "  接口: " << ref.GetProperty(Constants::OBJECTCLASS).ToString() << "\n"
-                  << "        service.id=" << ref.GetProperty(Constants::SERVICE_ID).ToString()
-                  << "  ranking=" << ref.GetProperty(Constants::SERVICE_RANKING).ToString()
+        std::cout << "  接口: " << PropToString(ref.GetProperty(Constants::OBJECTCLASS)) << "\n"
+                  << "        service.id=" << PropToString(ref.GetProperty(Constants::SERVICE_ID))
+                  << "  ranking=" << PropToString(ref.GetProperty(Constants::SERVICE_RANKING))
                   << "  来自: " << ref.GetBundle().GetSymbolicName() << "\n";
       }
     } else if (cmd == "greet") {
