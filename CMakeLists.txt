@@ -1,0 +1,75 @@
+# ============================================================================
+# CppMicroServices 学习示范项目 —— 顶层 CMake
+# 用法：
+#   cmake -B build -G "Visual Studio 17 2022" -A x64 \
+#         -DCMAKE_PREFIX_PATH="<CppMicroServices 安装前缀>"
+#   cmake --build build --config Debug
+# ============================================================================
+cmake_minimum_required(VERSION 3.17)
+project(CmsDemo CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# MSVC 默认用本地代码页解释窄字符串字面量，会导致中文乱码；
+# /utf-8 让源文件与字面量都按 UTF-8 处理（配合 host 里的 SetConsoleOutputCP(CP_UTF8)）。
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
+# 从 CppMicroServices 安装前缀找到框架（提供 usFunction* 系列辅助函数）
+find_package(CppMicroServices NO_MODULE REQUIRED)
+
+# CppMicroServices_DIR 形如 <prefix>/share/cppmicroservices3/cmake，向上三级即安装前缀
+get_filename_component(CMS_PREFIX "${CppMicroServices_DIR}/../../.." ABSOLUTE)
+message(STATUS "CppMicroServices 安装前缀: ${CMS_PREFIX}")
+
+# 所有可执行文件/DLL 统一输出到 build/bin（VS 多配置生成器会再加一层 Debug/Release）
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+# ----------------------------------------------------------------------------
+# add_demo_bundle(<目标名> BUNDLE_NAME <bundle符号名> SRCS <源文件>...
+#                 [RESOURCES <额外嵌入资源>...])
+#
+# 封装每个演示 Bundle 的构建样板（注意：这只是 CMake 构建辅助，
+# 框架 API 本身在各插件源码中保持原生写法，不做 C++ 层封装）：
+#   1. usFunctionGetResourceSource   —— 让资源文件变动能触发重新链接
+#   2. usFunctionGenerateBundleInit  —— 生成 Bundle 初始化代码（提供本 Bundle 的 BundleContext）
+#   3. US_BUNDLE_NAME 编译定义       —— Bundle 的编译期唯一标识
+#   4. usFunctionEmbedResources      —— 把 manifest.json 嵌入 DLL（框架靠它识别 Bundle）
+#   5. 输出到 bin/plugins，且 DEBUG_POSTFIX 为空（Debug/Release 文件名一致）
+# ----------------------------------------------------------------------------
+function(add_demo_bundle _target)
+  cmake_parse_arguments(_arg "" "BUNDLE_NAME" "SRCS;RESOURCES" ${ARGN})
+  if(NOT _arg_BUNDLE_NAME)
+    message(FATAL_ERROR "add_demo_bundle: 缺少 BUNDLE_NAME 参数")
+  endif()
+
+  set(_srcs ${_arg_SRCS})
+  usFunctionGetResourceSource(TARGET ${_target} OUT _srcs)
+  usFunctionGenerateBundleInit(TARGET ${_target} OUT _srcs)
+
+  add_library(${_target} SHARED ${_srcs})
+
+  set_property(TARGET ${_target} APPEND PROPERTY COMPILE_DEFINITIONS US_BUNDLE_NAME=${_arg_BUNDLE_NAME})
+  set_property(TARGET ${_target} PROPERTY US_BUNDLE_NAME ${_arg_BUNDLE_NAME})
+  set_property(TARGET ${_target} PROPERTY DEBUG_POSTFIX "")
+
+  # manifest.json 以及调用方声明的额外资源（如演示用文本文件）都嵌入 DLL
+  usFunctionEmbedResources(TARGET ${_target}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    FILES manifest.json ${_arg_RESOURCES})
+
+  target_link_libraries(${_target} ${CppMicroServices_LIBRARIES} demo-common)
+  target_include_directories(${_target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+  # DLL 产物放进 plugins 目录，host 启动时扫描该目录
+  set_target_properties(${_target} PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/plugins)
+endfunction()
+
+add_subdirectory(common)
+add_subdirectory(host)
+
+# 演示插件目录由后续开发任务逐个 add_subdirectory 到这里。
