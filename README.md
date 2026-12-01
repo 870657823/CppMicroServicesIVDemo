@@ -1,0 +1,229 @@
+# CppMicroServices 学习示范项目
+
+一个对照源码自学 [CppMicroServices](https://github.com/CppMicroServices/CppMicroServices)（C++ 的 OSGi 式动态服务框架）的最小示范项目。
+
+**核心看点：运行时热插拔与动态模块语义** —— 进程不退出，用命令行动态安装、启动、停止、卸载插件（Bundle），并亲眼看到服务随之出现、切换、消失。
+
+- 框架版本：**v3.8.13**（release tag，源码位于 `../thirdparty/CppMicroServices`）
+- 平台：Windows + Visual Studio 2022 + CMake（C++17）
+- 全部注释与输出为中文
+
+---
+
+## 1. 这个项目能学到什么
+
+| # | 插件（Bundle） | 演示的框架能力 | 关键 API | 源码 |
+|---|---------------|---------------|----------|------|
+| ① | GreeterProvider | **服务注册** + 服务属性 | `BundleContext::RegisterService<T>`、`ServiceProperties` | `bundles/GreeterProvider/Activator.cpp` |
+| ② | GreeterProviderV2 | **热升级**：版本并存 + ranking 切换 | `Constants::SERVICE_RANKING` | `bundles/GreeterProviderV2/Activator.cpp` |
+| ③ | GreeterClient | **服务查找 / LDAP 过滤 / ServiceTracker** | `GetServiceReference<T>`、`GetServiceReferences<T>(filter)`、`ServiceTracker<T>` | `bundles/GreeterClient/` |
+| ④ | EventSpy | **事件监听**（三类事件） | `AddBundleListener`、`AddServiceListener`、`AddFrameworkListener` | `bundles/EventSpy/Activator.cpp` |
+| ⑤ | ResourceDemo | **Bundle 内嵌资源** | `Bundle::GetResource`、`BundleResourceStream` | `bundles/ResourceDemo/Activator.cpp` |
+| ⑥ | ConfiguredGreeter | **配置管理**（CM） | `cm::ManagedService::Updated`、`cm::ConfigurationAdmin::GetConfiguration` | `bundles/ConfiguredGreeter/Activator.cpp` |
+| ⑦ | DSGreeter | **声明式服务**（DS/SCR） | manifest 的 `"scr"` 声明、SCRCodeGen 胶水代码 | `bundles/DSGreeter/` |
+| — | host | **框架生命周期 + 动态模块语义** | `FrameworkFactory::NewFramework`、`InstallBundles`、`Start/Stop/Uninstall` | `host/main.cpp` |
+
+此外还有两条"隐藏"知识点：
+
+- **Bundle 生命周期状态机**：`list` 命令展示的 INSTALLED → RESOLVED → STARTING → ACTIVE → STOPPING → UNINSTALLED，以及每次迁移触发的 `BundleActivator::Start/Stop` 回调时机。
+- **框架自身日志可见**：host 创建框架时传了 `&std::cout`，并装载了 `log_service` Bundle，所以框架内部行为（加载 DLL、解析 SCR 组件、推送配置…）全部可见——这是对照源码学习时最重要的"X 光机"。
+
+## 2. 目录结构
+
+```
+demo/
+├── CMakeLists.txt            # 顶层工程；含 add_demo_bundle() 构建辅助函数
+├── common/IGreeter.h         # 各插件共享的服务接口（唯一耦合点）
+├── host/                     # 交互式宿主（本身不是 Bundle，持有 Framework）
+├── bundles/
+│   ├── GreeterProvider/      # plugins/     —— 启动时自动安装+启动
+│   ├── GreeterClient/        # plugins/
+│   ├── EventSpy/             # plugins/
+│   ├── ResourceDemo/         # plugins/
+│   ├── GreeterProviderV2/    # available/   —— "待安装区"，运行中手动 install
+│   ├── ConfiguredGreeter/    # available/
+│   └── DSGreeter/            # available/
+└── scripts/                  # 场景脚本（stdin 驱动 host）+ run_all.sh 回归
+```
+
+> **为什么分 `plugins/` 和 `available/` 两个目录？**
+> `plugins/` 里的 DLL 在 host 启动时被自动安装并启动，构成"基线环境"；
+> `available/` 里的（V2、可配置版、DS 版）是专门留给热插拔实验的"演员"——
+> 如果它们也被自动装载，实验的前提就不成立了。
+
+## 3. 构建
+
+### 3.1 构建框架本体（一次性）
+
+```bash
+cd ../thirdparty/CppMicroServices
+git fetch --depth 1 origin tag v3.8.13 && git checkout v3.8.13
+git submodule update --init third_party/boost/nowide   # 顶层 CMake 无条件引用它
+
+cmake -B build -G "Visual Studio 17 2022" -A x64 ^
+  -DCMAKE_INSTALL_PREFIX="E:/pj/cppframe/thirdparty/CppMicroServices/install" ^
+  -DBUILD_SHARED_LIBS=ON -DUS_ENABLE_THREADING_SUPPORT=ON
+cmake --build build --config Debug --target INSTALL
+```
+
+框架自身就是 VS2022 解决方案（`build/CppMicroServices.sln`），可直接打开单步。
+
+### 3.2 构建示范项目
+
+```bash
+cd demo
+cmake -B build -G "Visual Studio 17 2022" -A x64 ^
+  -DCMAKE_PREFIX_PATH="E:/pj/cppframe/thirdparty/CppMicroServices/install"
+cmake --build build --config Debug
+```
+
+产物在 `demo/build/bin/Debug/`：`host.exe` + 框架 DLL（构建时自动拷贝）+ `plugins/` + `available/`。
+生成的是 VS2022 解决方案 `demo/build/CmsDemo.sln`，可在 VS 里打开开发调试。
+
+## 4. 快速上手
+
+```bash
+cd build/bin/Debug
+./host.exe
+```
+
+启动时会看到：框架启动 → 装载 compendium 运行时 Bundle（`configuration_admin`、`declarative_services`、`log_service`）→ 自动安装并启动 `plugins/` 下的 4 个演示插件，每个都打印 INSTALLED→ACTIVE 状态迁移。
+
+**命令参考**（随时输入 `help`）：
+
+| 命令 | 作用 |
+|------|------|
+| `list` | 列出所有 Bundle：ID、符号名、**生命周期状态**、文件位置 |
+| `services` | 列出服务注册表：接口、service.id、ranking、来源 Bundle |
+| `greet <名字>` | 调用当前最优（ranking 最高）的 IGreeter 实现 |
+| `install <文件名>` | 安装并启动插件（自动在 plugins/、available/ 下找） |
+| `start / stop / uninstall <id\|符号名>` | 生命周期操作（**推荐用符号名**，ID 会随插件增删漂移） |
+| `config set <键> <值>` | 通过 ConfigurationAdmin 推送配置（运行时生效） |
+| `quit` | 停止框架并退出（观察所有 Bundle 的 Stop 回调） |
+
+## 5. 热插拔实验（场景脚本可直接重放）
+
+每个实验对应 `scripts/` 下的一个脚本，可以`./host.exe < scripts/scenario_a.txt` 重放，
+也可以照着脚本手动敲。脚本里每行一条命令。
+
+### 场景 A：服务的出现与消失（`scenario_a.txt`）
+
+```
+greet 世界                        → [greet] 你好，世界！（来自 GreeterProvider V1）
+stop demo_greeter_provider        → Activator::Stop 日志 + [事件] 停止中/已停止 + [GreeterClient] 服务下线
+greet 世界                        → 未找到问候服务（IGreeter）——优雅降级
+start demo_greeter_provider       → Activator::Start + 服务上线
+greet 世界                        → 问候恢复
+uninstall demo_greeter_provider   → 服务再次消失
+install GreeterProvider.dll       → 一条命令看全 INSTALLED→RESOLVED→STARTING→ACTIVE
+greet 世界                        → 问候再次恢复
+```
+
+**看点**：消费方（GreeterClient 的 ServiceTracker）不需要任何轮询，
+服务上下线时回调自动触发；`greet` 对"服务不存在"做了降级处理——这就是动态模块语义。
+
+### 场景 B：热升级（`scenario_b.txt`）⭐ 核心演示
+
+```
+greet 世界                        → V1 问候
+install GreeterProviderV2.dll     → 运行中装入 V2（version=2, ranking=10）
+greet 世界                        → 自动切换为 V2 问候（进程没有重启！）
+uninstall demo_greeter_provider   → 卸掉 V1
+greet 世界                        → 仍是 V2
+uninstall demo_greeter_provider_v2 / install GreeterProvider.dll → 回到 V1
+```
+
+**看点**：两个版本的实现**并存**在服务注册表里，消费方按 `service.ranking`
+自动选择最优者。装上 V2 的瞬间，全进程的服务消费者一起"升级"。
+这就是 OSGi 式热升级的标准姿势：**版本并存 + 优先级切换**，而不是替换文件。
+
+### 场景 C：替换 DLL 文件的"原始 update"——⚠ Windows 上不可行（概念演示）
+
+经典的热更新步骤是：`stop` → `uninstall` → 用新编译的 DLL 覆盖原文件 → `install` → `start`。
+
+**请知悉：这条路在 Windows 上走不通。** CppMicroServices 从不调用
+`SharedLibrary::Unload()`（即不 `FreeLibrary`），启动过的 Bundle 其 DLL
+一直被进程占用到退出，文件无法覆盖（框架 3.8 也没有 OSGi 的 `Bundle::Update()` API）。
+Linux 下 `.so` 文件可以"先替换、新进程生效"，该步骤在 Linux 上可行。
+
+**Windows 上的生产做法就是场景 B**：新旧版本是不同的文件、不同的 Bundle，
+靠 ranking 切换，旧版下线即完成升级。
+
+### 场景 D：配置热更新（`scenario_d.txt`）
+
+```
+greet 世界                        → V1 问候
+install ConfiguredGreeter.dll     → 装上"可配置问候"（ranking=5）
+greet 世界                        → [可配置] 你好，世界！（默认配置）
+config set greeting 晚上好         → ConfigurationAdmin 推送 → ManagedService::Updated 回调
+greet 世界                        → [可配置] 晚上好，世界！
+```
+
+**看点**：配置由 CM（ConfigurationAdmin）异步推送——注意日志里 `Updated`
+发生在 **CM 线程池的线程**上（所以组件内部状态要加锁，见源码注释）。
+改配置不需要重启、重装、重新编译。
+
+### 附加：事件风暴（`scenario_events.txt`）与声明式服务（`scenario_ds.txt`）
+
+- `scenario_events.txt`：对一个 Bundle 做 stop/start/uninstall/install，
+  观察 EventSpy 打印的完整事件序列（`停止中→已停止→服务注销中→已卸载→已安装→已解析→启动中→已启动→服务已注册`）——
+  这是理解框架内部行为最好的"慢动作回放"。
+- `scenario_ds.txt`：装入 DSGreeter 后观察：
+  - SCR（`declarative_services` Bundle）解析 manifest 里的 `"scr"` 声明，**组件注册的是 ServiceFactory**（服务列表里接口显示 `org.cppmicroservices.factory,demo::IGreeter`），**第一次被使用时才真正实例化**（延迟激活）；
+  - `stop demo_greeter_ds` 后组件被 SCR 销毁、服务消失——全程没有 Activator 代码。
+
+### 一键回归
+
+```bash
+bash scripts/run_all.sh     # 6 个场景全部断言，输出 PASS/FAIL 汇总
+```
+
+## 6. 实现过程中的关键知识点（踩坑记录）
+
+这些是本 demo 开发中实际踩到的坑，比文档更"活"：
+
+1. **Bundle 符号名不能含点**：`CPPMICROSERVICES_EXPORT_BUNDLE_ACTIVATOR` 会把
+   `US_BUNDLE_NAME` 拼进 C 函数名，所以符号名必须是合法 C 标识符
+   （本项目用 `demo_greeter_provider` 风格，与框架自带的 `log_service` 一致）。
+2. **`service.ranking` 必须是 int**：写成字符串会导致按 ranking 选服务失效。
+3. **空 `Any` 不能调 `ToString()`**：服务没有某属性时 `GetProperty` 返回空 Any，
+   直接 `ToString()` 抛异常（本项目的 `services` 命令曾因此崩溃，修复见 `PropToString`）。
+4. **CM 接口在 `cppmicroservices::service::cm` 命名空间**（3.8 现状），
+   CMake 侧用 `find_package(CppMicroServices COMPONENTS Framework usAsyncWorkService ConfigurationAdmin ServiceComponent)` 引入。
+5. **DS 组件需要胶水代码**：没有 Activator 的 Bundle 靠 `SCRCodeGen`
+   （构建时从 manifest.json 生成）反射实例化组件，见 `bundles/DSGreeter/CMakeLists.txt`。
+6. **`InstallBundles` 只安装不启动**：安装（INSTALLED）与激活（ACTIVE）是两个独立阶段，
+   host 的 `install` 命令是"安装 + 启动"两步，日志里能清楚看到两段迁移。
+7. **监听器只能看到注册之后的事件**：EventSpy 看不到它自己启动前的事件。
+
+## 7. 调试指引：单步进入框架源码
+
+本机框架是 **Debug** 构建，DLL 内嵌的 pdb 路径指向
+`thirdparty/CppMicroServices/build/bin/Debug/`，源码就在 `thirdparty/CppMicroServices/`：
+
+1. VS2022 打开 `demo/build/CmsDemo.sln`；
+2. 把 **host** 设为启动项目，在 `host/main.cpp` 的 `ctx.InstallBundles(path)` 上按 F9 下断点；
+3. F5 启动，命中断点后按 **F11** 即可进入 `framework/src/bundle/BundleContext.cpp` 内部实现。
+   （亦可直接打开 `thirdparty/CppMicroServices/build/CppMicroServices.sln` 浏览框架工程。）
+
+推荐阅读顺序（框架公开头文件，`install/include/cppmicroservices3/cppmicroservices/`）：
+`Bundle.h`（状态机）→ `BundleContext.h`（一切操作入口）→ `BundleActivator.h` →
+`ServiceTracker.h` → `Constants.h`（标准服务属性名）→ `FrameworkFactory.h`。
+
+## 8. 框架其余能力速查
+
+| 能力 | 在哪演示 |
+|------|---------|
+| 动态安装/启动/停止/卸载（热插拔） | host 命令 + 场景 A |
+| Bundle 状态机、Activator 回调 | `list` + 场景 A/events |
+| 服务注册/查找/属性/LDAP 过滤 | GreeterProvider / GreeterClient |
+| ServiceTracker（服务追踪） | GreeterClient |
+| 热升级（版本并存 + ranking） | 场景 B |
+| Bundle/Service/Framework 事件 | EventSpy |
+| Bundle 内嵌资源 | ResourceDemo |
+| Configuration Admin（配置热更新） | ConfiguredGreeter + 场景 D |
+| Declarative Services（声明式组件、延迟激活） | DSGreeter |
+| LogService（框架日志） | host 启动时的 `log_service` + `NewFramework(config, &std::cout)` |
+
+未纳入演示的次要能力（可自行探索）：`ServiceFactory`/`PrototypeServiceFactory`（服务工厂作用域）、
+`ServiceObjects`、`BundleTracker`、`BundleFindHook` 等钩子、静态 Bundle（`BUILD_SHARED_LIBS=OFF`）。
