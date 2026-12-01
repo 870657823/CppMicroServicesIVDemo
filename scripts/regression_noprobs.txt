@@ -1,0 +1,2 @@
+install NoPropsGreeter.dll
+quit

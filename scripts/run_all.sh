@@ -42,6 +42,7 @@ run_case scenario_b     scenario_b.txt     "来自 GreeterProvider V2" "ranking=
 run_case scenario_d     scenario_d.txt     "Updated 收到新配置" "晚上好" "[可配置]"
 run_case scenario_events scenario_events.txt "事件·Bundle" "已停止" "服务注销中" "服务已注册"
 run_case scenario_ds    scenario_ds.txt    "SCR 实例化" "[DS]" "SCR 销毁"
+run_case regression_noprobs regression_noprobs.txt "ranking=<无>" "不带任何属性"
 
 echo "----------------------------------------"
 echo "结果: $pass PASS / $fail FAIL（日志目录: $OUT）"
