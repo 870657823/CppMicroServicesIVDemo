@@ -82,6 +82,7 @@ function(add_demo_bundle _target)
 endfunction()
 
 add_subdirectory(common)
+add_subdirectory(xlog)
 add_subdirectory(host)
 
 # 演示插件目录由后续开发任务逐个 add_subdirectory 到这里。
@@ -94,3 +95,4 @@ add_subdirectory(bundles/ConfiguredGreeter)
 add_subdirectory(bundles/DSGreeter)
 add_subdirectory(bundles/NoPropsGreeter)
 add_subdirectory(bundles/ExtraCommands)
+add_subdirectory(bundles/XLogService)

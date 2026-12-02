@@ -22,12 +22,13 @@
 | ⑥ | ConfiguredGreeter | **配置管理**（CM） | `cm::ManagedService::Updated`、`cm::ConfigurationAdmin::GetConfiguration` | `bundles/ConfiguredGreeter/Activator.cpp` |
 | ⑦ | DSGreeter | **声明式服务**（DS/SCR） | manifest 的 `"scr"` 声明、SCRCodeGen 胶水代码 | `bundles/DSGreeter/` |
 | ⑧ | ExtraCommands | **白板模式**：命令也是服务，跨 DLL 热插拔命令 | `ICommand` 接口 + `command.name` 属性 + LDAP 点名 | `bundles/ExtraCommands/`、`host/CommandCenter.cpp` |
+| ⑨ | XLogService + xlog | **自定义 LogService**（spdlog 替代框架自带实现） | `logservice::LogService` 接口实现、服务路由 | `bundles/XLogService/`、`xlog/` |
 | — | host | **框架生命周期 + 动态模块语义** | `FrameworkFactory::NewFramework`、`InstallBundles`、`Start/Stop/Uninstall` | `host/main.cpp` |
 
 此外还有两条"隐藏"知识点：
 
 - **Bundle 生命周期状态机**：`list` 命令展示的 INSTALLED → RESOLVED → STARTING → ACTIVE → STOPPING → UNINSTALLED，以及每次迁移触发的 `BundleActivator::Start/Stop` 回调时机。
-- **框架自身日志可见**：host 创建框架时传了 `&std::cout`，并装载了 `log_service` Bundle，所以框架内部行为（加载 DLL、解析 SCR 组件、推送配置…）全部可见——这是对照源码学习时最重要的"X 光机"。
+- **框架自身日志可见**：框架内核会把内部日志路由给注册表里的 LogService 服务。本项目用自研的 **xlog**（spdlog 封装，见第 5.5 节）实现了该接口（`XLogService` 插件），框架/compendium 的一举一动全部汇入统一日志文件——这是对照源码学习时最重要的"X 光机"。
 
 ## 2. 目录结构
 
@@ -45,7 +46,9 @@ demo/
 │   ├── ConfiguredGreeter/    # available/
 │   ├── DSGreeter/            # available/
 │   ├── ExtraCommands/        # available/   —— 白板模式：热插进 DLL 即新增 echo/greetall 命令
+│   ├── XLogService/          # plugins/     —— xlog 版 LogService（替代框架自带日志实现）
 │   └── NoPropsGreeter/       # available/   —— 回归测试专用（无属性服务）
+├── xlog/                     # 统一日志库（spdlog 封装 DLL，host 与 XLogService 共用）
 └── scripts/                  # 场景脚本（stdin 驱动 host）+ run_all.sh 回归
 ```
 
@@ -186,8 +189,46 @@ greet 世界                        → [可配置] 晚上好，世界！
 ### 一键回归
 
 ```bash
-bash scripts/run_all.sh     # 8 个场景全部断言，输出 PASS/FAIL 汇总
+bash scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 PASS/FAIL 汇总
 ```
+
+## 5.5 日志系统 xlog（spdlog 封装）
+
+`xlog/` 是项目统一日志库，满足 `../docs/日志系统要求.txt` 全部 14 条。
+产物：`build/bin/Debug/logs/cmsdemo.<主机名>.log`，一行一条，例如：
+
+```
+12 2026-12-02 16:21:54.898850 debug 44352 main CommandCenter.cpp:44 installing bundle file=...
+│  └ 微秒时间戳（2）            │    │     └ 文件:行号（4，无全路径）
+└ 全局递增序号（14）             │    └ 线程名（3，未命名则显示 tid）
+                               └ 级别
+```
+
+需求对照：
+
+| 需求 | 实现 |
+|---|---|
+| 1 文件名带主机名/归档带日期时间/定期清理/不压缩 | `xlog::Init`：当前名恒定 `app.host.log`；跨天归档 `app.host.pid.YYYYMMDD-HHMMSS.log`；启动清理超龄归档 |
+| 2 微秒时间戳 | 调用线程上 `system_clock` 取微秒，手工格式化 |
+| 3 线程 id/名 | `xlog::SetCurrentThreadName`（同时写 OS 线程名，VS 线程窗口可见） |
+| 4 文件名:行号 | 宏捕获 `__FILE__`（取 basename）`+ __LINE__`，调用方无感 |
+| 5 格式唯一 | 无任何样式配置；整行在 `xlog::Write` 一处拼好 |
+| 6 流式接口 | `XLOG_INFO << "a=" << 1;`（LogLine RAII，析构落盘） |
+| 7 动态级别 | host 命令 `loglevel debug/info/warn/error/off`，立即生效 |
+| 8 异步高性能 | spdlog async_logger（队列 8192 + 独立写盘线程）；字段在调用线程预格式化 |
+| 9 一行一条 | 见上 |
+| 10 空格分隔无括号 | 见上 |
+| 11 单一文件 | host 与框架/compendium 日志（经 XLogService 路由）进同一文件 |
+| 12 骚接口 | `xlog::Hex(buf,len)`、`XLOG_EVERY(n,级别)`、`XLOG_CHANGE(cond)`、`XLOG_TIME_TAKE` |
+| 13 日志只写英文 | 约定：日志走 xlog（英文），中文控制台交互走 std::cout（不进文件） |
+| 14 全局序号 | `Write` 内原子自增，调用点顺序即序号顺序 |
+
+动手：`logdemo` 命令现场演示全部接口；`loglevel error` 后跑 `logdemo` 再 `loglevel debug` 重跑，对比文件验证动态级别。
+
+> **LogService 的替换原理**：框架内核用 ServiceTracker 盯着注册表里的
+> `logservice::LogService` 服务——`XLogService` 插件（plugins/，自动装载）注册了
+> xlog 实现后，SCR/CM 的调试日志自动改道。原 compendium 的 `log_service`
+> （LogServiceImpl）不再装载。
 
 ## 6. 实现过程中的关键知识点（踩坑记录）
 

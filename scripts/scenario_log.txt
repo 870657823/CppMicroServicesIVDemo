@@ -1,0 +1,6 @@
+loglevel
+loglevel error
+logdemo
+loglevel debug
+logdemo
+quit

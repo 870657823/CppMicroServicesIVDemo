@@ -45,6 +45,39 @@ run_case scenario_ds    scenario_ds.txt    "SCR 实例化" "[DS]" "SCR 销毁"
 run_case regression_noprobs regression_noprobs.txt "ranking=<无>" "不带任何属性"
 run_case scenario_commands scenario_commands.txt "未知命令: echo" "echo·来自插件" "greetall <名字>" "已注册命令"
 
+# 日志场景：先清空 logs 目录保证计数断言确定；除控制台断言外还检查日志文件内容
+rm -rf build/bin/Debug/logs
+run_case scenario_log scenario_log.txt "当前日志级别" "立即生效"
+LOGF=""
+for f in build/bin/Debug/logs/*.log; do
+  [ -f "$f" ] || continue
+  # 当前日志文件名形如 cmsdemo.<hostname>.log（两段），归档带 .pid.日期时间 更多段
+  base="$(basename "$f")"
+  if [ "$(echo "$base" | tr -cd '.' | wc -c)" -eq 2 ]; then LOGF="$f"; fi
+done
+if [ -z "$LOGF" ]; then
+  echo "FAIL  scenario_log 日志文件 —— 未找到 logs/cmsdemo.<主机名>.log"
+  fail=$((fail+1))
+else
+  logfail=""
+  grep -q "framework started" "$LOGF" || logfail="$logfail [framework started]"
+  grep -q "hex frame: 48 65 6c 6c 6f 00 ff 10" "$LOGF" || logfail="$logfail [Hex]"
+  grep -q "logdemo-worker" "$LOGF" || logfail="$logfail [线程名]"
+  grep -qE "main\.cpp:[0-9]+" "$LOGF" || logfail="$logfail [文件:行号]"
+  grep -qE "[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6} " "$LOGF" || logfail="$logfail [微秒时间戳]"
+  # 动态级别证据：logdemo 跑了两次，error 级别期间 info 被过滤 → 文件中只出现一次
+  [ "$(grep -c "logdemo info message" "$LOGF")" -eq 1 ] || logfail="$logfail [动态级别过滤]"
+  # 框架/compendium 日志汇入（XLogService 路由生效）
+  grep -q "logservice:0" "$LOGF" || logfail="$logfail [框架日志路由]"
+  if [ -n "$logfail" ]; then
+    echo "FAIL  scenario_log 日志文件 —— 缺少:$logfail"
+    fail=$((fail+1))
+  else
+    echo "PASS  scenario_log 日志文件（$LOGF）"
+    pass=$((pass+1))
+  fi
+fi
+
 echo "----------------------------------------"
 echo "结果: $pass PASS / $fail FAIL（日志目录: $OUT）"
 [ "$fail" -eq 0 ]

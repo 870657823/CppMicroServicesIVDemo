@@ -17,6 +17,7 @@
 #include "CommandCenter.h"
 #include "Commands.h"
 #include "Console.h"
+#include "xlog.h"
 
 #include "cppmicroservices/Bundle.h"
 #include "cppmicroservices/BundleContext.h"
@@ -31,9 +32,36 @@
 #include <io.h>
 
 #include <iostream>
+#include <streambuf>
 #include <string>
 
 using namespace cppmicroservices;
+
+namespace {
+
+/// 框架内部日志转发器：把 NewFramework 的 ostream 通道逐行转进 xlog，
+/// 让框架日志也进入统一格式（微秒时间/线程名/全局序号/单一日志文件）。
+/// 注意 file 字段固定为 "framework"——ostream 通道拿不到框架侧的真实源码位置。
+class FrameworkLogBuf : public std::streambuf
+{
+protected:
+  int overflow(int c) override
+  {
+    if (c == '\n') {
+      if (!m_line.empty())
+        xlog::Write(xlog::Level::Debug, "framework", 0, m_line);
+      m_line.clear();
+    } else {
+      m_line += static_cast<char>(c);
+    }
+    return c;
+  }
+
+private:
+  std::string m_line;
+};
+
+} // namespace
 
 int main()
 {
@@ -41,27 +69,36 @@ int main()
   SetConsoleOutputCP(CP_UTF8);
   SetConsoleCP(CP_UTF8);
 
+  // 0. 先初始化日志系统（需求 1：logs/<app>.<hostname>.log），
+  //    框架的内部日志经转发器也会进入这个文件（需求 11：单一文件）。
+  xlog::Init("cmsdemo", demo::ExeDir() + "\\logs");
+  xlog::SetCurrentThreadName("main");
+
   demo::PrintBanner();
 
-  // 1. 创建框架。第二个参数把框架内部日志导入 std::cout，
-  //    学习时能直接看到框架在做什么（这就是本项目的"日志可见性"演示之一）。
-  Framework framework = FrameworkFactory().NewFramework(FrameworkConfiguration(), &std::cout);
+  // 1. 创建框架。第二个参数是框架内部日志的 ostream 出口——
+  //    这里接自定义 streambuf 转发进 xlog（替代原 compendium 的 LogService 方案）。
+  FrameworkLogBuf fwLogBuf;
+  std::ostream fwLog(&fwLogBuf);
+  Framework framework = FrameworkFactory().NewFramework(FrameworkConfiguration(), &fwLog);
   try {
     framework.Start();
   } catch (std::exception const& e) {
     std::cerr << "框架启动失败: " << e.what() << "\n";
+    xlog::Shutdown();
     return 1;
   }
   std::cout << "[框架] Framework 已启动（系统 Bundle: " << framework.GetSymbolicName() << "）\n";
+  XLOG_INFO << "framework started";
 
   BundleContext ctx = framework.GetBundleContext();
 
-  // 2. 安装 compendium 运行时 Bundle：配置管理(CM)、声明式服务(SCR)、日志服务。
-  //    它们也是普通 Bundle——CppMicroServices 的高级能力本身就用 Bundle 机制实现。
+  // 2. 安装 compendium 运行时 Bundle：配置管理(CM)、声明式服务(SCR)。
+  //    注意：原日志服务（log_service/LogServiceImpl）已被本项目的 xlog 替代，不再装载。
   {
     demo::PrintSection("装载 compendium 运行时 Bundle");
     std::vector<std::string> runtimeDlls;
-    for (auto const* prefix : { "ConfigurationAdmin", "DeclarativeServices", "LogService" })
+    for (auto const* prefix : { "ConfigurationAdmin", "DeclarativeServices" })
       for (auto& p : demo::FindDllsByPrefix(demo::ExeDir(), prefix))
         runtimeDlls.push_back(std::move(p));
     if (runtimeDlls.empty())
@@ -105,8 +142,11 @@ int main()
   }
 
   std::cout << "\n[框架] 正在停止 Framework（所有 Bundle 将收到 Stop 回调）...\n";
+  XLOG_INFO << "framework stopping";
   framework.Stop();
   framework.WaitForStop(std::chrono::milliseconds::zero());
   std::cout << "[框架] 已停止，再见。\n";
+  XLOG_INFO << "framework stopped";
+  xlog::Shutdown();
   return 0;
 }

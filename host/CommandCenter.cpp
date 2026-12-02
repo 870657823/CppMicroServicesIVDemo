@@ -2,6 +2,7 @@
 
 #include "Console.h"
 #include "ICommand.h"
+#include "xlog.h"
 
 #include <windows.h>
 
@@ -40,16 +41,21 @@ void InstallAndStart(BundleContext ctx, std::vector<std::string> const& dllPaths
     try {
       // InstallBundles 只"安装"（INSTALLED），不会自动启动——这是热插拔语义的关键：
       // 安装与激活是两个独立的生命周期阶段。
+      XLOG_INFO << "installing bundle file=" << path;
       auto bundles = ctx.InstallBundles(path);
       for (auto& bundle : bundles) {
         std::cout << "[安装] " << bundle.GetSymbolicName() << " (id=" << bundle.GetBundleId()
                   << ") 状态=" << StateToChinese(bundle.GetState()) << "\n";
+        XLOG_INFO << "bundle installed id=" << bundle.GetBundleId()
+                  << " name=" << bundle.GetSymbolicName();
         bundle.Start();
         std::cout << "[启动] " << bundle.GetSymbolicName() << " 状态="
                   << StateToChinese(bundle.GetState()) << "\n";
+        XLOG_INFO << "bundle started name=" << bundle.GetSymbolicName();
       }
     } catch (std::exception const& e) {
       std::cout << "[错误] 安装 " << path << " 失败: " << e.what() << "\n";
+      XLOG_ERROR << "install failed file=" << path << " reason=" << e.what();
     }
   }
 }

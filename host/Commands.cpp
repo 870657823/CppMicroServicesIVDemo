@@ -2,6 +2,7 @@
 
 #include "Console.h"
 #include "IGreeter.h"
+#include "xlog.h"
 
 #include "cppmicroservices/AnyMap.h"
 #include "cppmicroservices/Constants.h"
@@ -12,6 +13,7 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -215,6 +217,67 @@ private:
   BundleContext m_ctx;
 };
 
+// ---------------------------------------------------------------------------
+// loglevel [级别]：查看/运行时动态修改日志级别（需求 7，不重启）
+// ---------------------------------------------------------------------------
+class LogLevelCommand : public ICommand
+{
+public:
+  void Execute(std::string const& args) override
+  {
+    if (args.empty()) {
+      std::cout << "当前日志级别: " << xlog::LevelToString(xlog::GetLevel())
+                << "（可选: debug info warn error off）\n";
+      return;
+    }
+    xlog::SetLevel(xlog::LevelFromString(args));
+    std::cout << "日志级别已切换为: " << xlog::LevelToString(xlog::GetLevel()) << "（立即生效）\n";
+    XLOG_INFO << "log level changed to " << args;
+  }
+};
+
+// ---------------------------------------------------------------------------
+// logdemo：现场演示 xlog 的全部接口（需求 2/3/4/12/14），产物在 logs/ 目录
+// ---------------------------------------------------------------------------
+class LogDemoCommand : public ICommand
+{
+public:
+  void Execute(std::string const&) override
+  {
+    // 基础分级 + 流式拼接
+    XLOG_DEBUG << "logdemo debug message";
+    XLOG_INFO << "logdemo info message";
+    XLOG_WARN << "logdemo warn message";
+    XLOG_ERROR << "logdemo error message";
+
+    // 十六进制数据帧（需求 12）
+    unsigned char frame[] = { 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00, 0xFF, 0x10 };
+    XLOG_INFO << "hex frame: " << xlog::Hex(frame, sizeof frame);
+
+    // 每 2 次调用打一次（需求 12）：连敲几次 logdemo 观察
+    XLOG_EVERY(2, ::xlog::Level::Info) << "XLOG_EVERY(2) fired";
+
+    // 变化检测（需求 12）：静态值在奇偶间变化，变了打日志，没变打 "."
+    static std::atomic<int> sensor{ 0 };
+    int value = ++sensor % 2;
+    XLOG_CHANGE(value) << "sensor parity changed to " << value;
+
+    // 作用域耗时（需求 12）
+    {
+      XLOG_TIME_TAKE;
+      std::this_thread::sleep_for(std::chrono::milliseconds(3));
+    }
+
+    // 工作线程演示线程名（需求 3）
+    std::thread([] {
+      xlog::SetCurrentThreadName("logdemo-worker");
+      XLOG_INFO << "hello from a named worker thread";
+    }).join();
+
+    std::cout << "已产生演示日志，请查看 logs\\cmsdemo.<主机名>.log（最新一条带全局序号）\n";
+  }
+};
+
 /// 小工具：把命令对象注册为带元数据属性的 ICommand 服务
 void Register(BundleContext ctx, std::shared_ptr<ICommand> cmd,
               std::string const& name, std::string const& usage)
@@ -248,6 +311,10 @@ void RegisterBuiltinCommands(BundleContext ctx)
            "config", "config set <键> <值> —— 通过 ConfigurationAdmin 修改配置（运行时生效）");
   Register(ctx, std::make_shared<HelpCommand>(ctx),
            "help", "help —— 显示本帮助（动态枚举服务注册表）");
+  Register(ctx, std::make_shared<LogLevelCommand>(),
+           "loglevel", "loglevel [debug|info|warn|error|off] —— 查看/动态修改日志级别（不重启）");
+  Register(ctx, std::make_shared<LogDemoCommand>(),
+           "logdemo", "logdemo —— 现场演示 xlog 全部接口（Hex/EVERY/CHANGE/耗时/线程名）");
 }
 
 } // namespace demo

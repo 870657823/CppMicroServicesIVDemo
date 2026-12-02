@@ -3,7 +3,7 @@
 # host 本身不是 Bundle：它持有 Framework 对象，
 # 通过框架（系统 Bundle）的 BundleContext 完成安装/查询/调用等全部操作。
 add_executable(host main.cpp Console.cpp CommandCenter.cpp Commands.cpp)
-target_link_libraries(host ${CppMicroServices_LIBRARIES} demo-common)
+target_link_libraries(host ${CppMicroServices_LIBRARIES} demo-common xlog)
 
 # 运行期依赖：把框架与 compendium 的 DLL 拷到 host 同目录，
 # 这样直接运行 host.exe 不需要设置 PATH（其中 compendium 的
