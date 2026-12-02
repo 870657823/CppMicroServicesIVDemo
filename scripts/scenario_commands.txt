@@ -1,0 +1,8 @@
+echo 你好
+install ExtraCommands.dll
+help
+echo 你好，我是热插进来的命令
+greetall 世界
+uninstall demo_extra_commands
+echo 还在吗
+quit

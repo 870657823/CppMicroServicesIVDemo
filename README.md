@@ -21,6 +21,7 @@
 | ⑤ | ResourceDemo | **Bundle 内嵌资源** | `Bundle::GetResource`、`BundleResourceStream` | `bundles/ResourceDemo/Activator.cpp` |
 | ⑥ | ConfiguredGreeter | **配置管理**（CM） | `cm::ManagedService::Updated`、`cm::ConfigurationAdmin::GetConfiguration` | `bundles/ConfiguredGreeter/Activator.cpp` |
 | ⑦ | DSGreeter | **声明式服务**（DS/SCR） | manifest 的 `"scr"` 声明、SCRCodeGen 胶水代码 | `bundles/DSGreeter/` |
+| ⑧ | ExtraCommands | **白板模式**：命令也是服务，跨 DLL 热插拔命令 | `ICommand` 接口 + `command.name` 属性 + LDAP 点名 | `bundles/ExtraCommands/`、`host/CommandCenter.cpp` |
 | — | host | **框架生命周期 + 动态模块语义** | `FrameworkFactory::NewFramework`、`InstallBundles`、`Start/Stop/Uninstall` | `host/main.cpp` |
 
 此外还有两条"隐藏"知识点：
@@ -42,14 +43,21 @@ demo/
 │   ├── ResourceDemo/         # plugins/
 │   ├── GreeterProviderV2/    # available/   —— "待安装区"，运行中手动 install
 │   ├── ConfiguredGreeter/    # available/
-│   └── DSGreeter/            # available/
+│   ├── DSGreeter/            # available/
+│   ├── ExtraCommands/        # available/   —— 白板模式：热插进 DLL 即新增 echo/greetall 命令
+│   └── NoPropsGreeter/       # available/   —— 回归测试专用（无属性服务）
 └── scripts/                  # 场景脚本（stdin 驱动 host）+ run_all.sh 回归
 ```
 
 > **为什么分 `plugins/` 和 `available/` 两个目录？**
 > `plugins/` 里的 DLL 在 host 启动时被自动安装并启动，构成"基线环境"；
-> `available/` 里的（V2、可配置版、DS 版）是专门留给热插拔实验的"演员"——
+> `available/` 里的（V2、可配置版、DS 版、命令插件）是专门留给热插拔实验的"演员"——
 > 如果它们也被自动装载，实验的前提就不成立了。
+
+> **命令中心（白板模式）**：host 不认识任何具体命令。所有命令——包括内建的
+> `list`/`greet`/`install`——都是服务注册表里的 `ICommand` 服务
+> （带 `command.name`/`command.usage` 属性）。`help` 是动态枚举注册表生成的，
+> 所以 `install ExtraCommands.dll` 之后帮助里立刻多两条命令。
 
 ## 3. 构建
 
@@ -171,11 +179,14 @@ greet 世界                        → [可配置] 晚上好，世界！
 - `scenario_ds.txt`：装入 DSGreeter 后观察：
   - SCR（`declarative_services` Bundle）解析 manifest 里的 `"scr"` 声明，**组件注册的是 ServiceFactory**（服务列表里接口显示 `org.cppmicroservices.factory,demo::IGreeter`），**第一次被使用时才真正实例化**（延迟激活）；
   - `stop demo_greeter_ds` 后组件被 SCR 销毁、服务消失——全程没有 Activator 代码。
+- `scenario_commands.txt`：白板模式——运行中 `install ExtraCommands.dll`，
+  `help` 立刻多出 `echo`/`greetall` 两条命令（host 未重新编译、未重启）；
+  `uninstall` 后命令立即消失。host 的命令中心只认 `ICommand` 服务接口。
 
 ### 一键回归
 
 ```bash
-bash scripts/run_all.sh     # 6 个场景全部断言，输出 PASS/FAIL 汇总
+bash scripts/run_all.sh     # 8 个场景全部断言，输出 PASS/FAIL 汇总
 ```
 
 ## 6. 实现过程中的关键知识点（踩坑记录）

@@ -43,6 +43,7 @@ run_case scenario_d     scenario_d.txt     "Updated 收到新配置" "晚上好"
 run_case scenario_events scenario_events.txt "事件·Bundle" "已停止" "服务注销中" "服务已注册"
 run_case scenario_ds    scenario_ds.txt    "SCR 实例化" "[DS]" "SCR 销毁"
 run_case regression_noprobs regression_noprobs.txt "ranking=<无>" "不带任何属性"
+run_case scenario_commands scenario_commands.txt "未知命令: echo" "echo·来自插件" "greetall <名字>" "已注册命令"
 
 echo "----------------------------------------"
 echo "结果: $pass PASS / $fail FAIL（日志目录: $OUT）"
