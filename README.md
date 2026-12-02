@@ -91,15 +91,15 @@ cd build/bin/Debug
 
 **命令参考**（随时输入 `help`）：
 
-| 命令 | 作用 |
-|------|------|
-| `list` | 列出所有 Bundle：ID、符号名、**生命周期状态**、文件位置 |
-| `services` | 列出服务注册表：接口、service.id、ranking、来源 Bundle |
-| `greet <名字>` | 调用当前最优（ranking 最高）的 IGreeter 实现 |
-| `install <文件名>` | 安装并启动插件（自动在 plugins/、available/ 下找） |
-| `start / stop / uninstall <id\|符号名>` | 生命周期操作（**推荐用符号名**，ID 会随插件增删漂移） |
-| `config set <键> <值>` | 通过 ConfigurationAdmin 推送配置（运行时生效） |
-| `quit` | 停止框架并退出（观察所有 Bundle 的 Stop 回调） |
+| 命令                                   | 作用                                      |
+| ------------------------------------ | --------------------------------------- |
+| `list`                               | 列出所有 Bundle：ID、符号名、**生命周期状态**、文件位置      |
+| `services`                           | 列出服务注册表：接口、service.id、ranking、来源 Bundle |
+| `greet <名字>`                         | 调用当前最优（ranking 最高）的 IGreeter 实现         |
+| `install <文件名>`                      | 安装并启动插件（自动在 plugins/、available/ 下找）     |
+| `start / stop / uninstall <id\|符号名>` | 生命周期操作（**推荐用符号名**，ID 会随插件增删漂移）          |
+| `config set <键> <值>`                 | 通过 ConfigurationAdmin 推送配置（运行时生效）       |
+| `quit`                               | 停止框架并退出（观察所有 Bundle 的 Stop 回调）          |
 
 ## 5. 热插拔实验（场景脚本可直接重放）
 
@@ -212,18 +212,18 @@ bash scripts/run_all.sh     # 6 个场景全部断言，输出 PASS/FAIL 汇总
 
 ## 8. 框架其余能力速查
 
-| 能力 | 在哪演示 |
-|------|---------|
-| 动态安装/启动/停止/卸载（热插拔） | host 命令 + 场景 A |
-| Bundle 状态机、Activator 回调 | `list` + 场景 A/events |
-| 服务注册/查找/属性/LDAP 过滤 | GreeterProvider / GreeterClient |
-| ServiceTracker（服务追踪） | GreeterClient |
-| 热升级（版本并存 + ranking） | 场景 B |
-| Bundle/Service/Framework 事件 | EventSpy |
-| Bundle 内嵌资源 | ResourceDemo |
-| Configuration Admin（配置热更新） | ConfiguredGreeter + 场景 D |
-| Declarative Services（声明式组件、延迟激活） | DSGreeter |
-| LogService（框架日志） | host 启动时的 `log_service` + `NewFramework(config, &std::cout)` |
+| 能力                               | 在哪演示                                                         |
+| -------------------------------- | ------------------------------------------------------------ |
+| 动态安装/启动/停止/卸载（热插拔）               | host 命令 + 场景 A                                               |
+| Bundle 状态机、Activator 回调          | `list` + 场景 A/events                                         |
+| 服务注册/查找/属性/LDAP 过滤               | GreeterProvider / GreeterClient                              |
+| ServiceTracker（服务追踪）             | GreeterClient                                                |
+| 热升级（版本并存 + ranking）              | 场景 B                                                         |
+| Bundle/Service/Framework 事件      | EventSpy                                                     |
+| Bundle 内嵌资源                      | ResourceDemo                                                 |
+| Configuration Admin（配置热更新）       | ConfiguredGreeter + 场景 D                                     |
+| Declarative Services（声明式组件、延迟激活） | DSGreeter                                                    |
+| LogService（框架日志）                 | host 启动时的 `log_service` + `NewFramework(config, &std::cout)` |
 
 未纳入演示的次要能力（可自行探索）：`ServiceFactory`/`PrototypeServiceFactory`（服务工厂作用域）、
 `ServiceObjects`、`BundleTracker`、`BundleFindHook` 等钩子、静态 Bundle（`BUILD_SHARED_LIBS=OFF`）。
