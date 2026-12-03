@@ -301,3 +301,47 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 | §12 回调纪律 | CM 回调线程与调用线程不同——ConfiguredGreeter 用 mutex 保护（源码注释标明） |
 | §3 最小暴露 | `ICommand`/`IGreeter` 只有一个纯虚方法；host 只暴露 `RegisterBuiltinCommands` 等少数函数 |
 | §19 日志 | xlog 完整实现全部 14 条（见 5.5 节对照表） |
+
+## 10. 工业篇：车载 SOA 中间件（方案 B）
+
+在 API 教学篇之上叠加的工业仿真：**模拟"软件定义汽车"的中央网关 + 分布式 ECU 架构**——
+这正是 CppMicroServices 在商业世界的真实用法（车载/医疗设备）。
+
+### 架构
+
+```
+┌─ 中央网关（CentralGateway，plugins/ 基线）──────────────────────────┐
+│  聚合仪表盘 dashboard（消费方：查注册表 + 优雅降级）                   │
+│  节点管理：ServiceTracker 感知车速 ECU 上下线                         │
+│  车辆命令：dashboard / speed / lock / unlock / temp（白板模式注册）    │
+└──────────────▲───────────────────────────────────────▲─────────────┘
+               │ 服务调用（接口在 common/IVehicleServices.h）
+┌──────────────┴───────┐   ┌──────────────┐   ┌──────────────────────┐
+│ VehicleSpeedEcu      │   │ DoorLockEcu  │   │ ClimateEcu / V2      │
+│ 车速 ECU（底盘域）     │   │ 门锁 ECU     │   │ 空调 ECU（座舱域）     │
+│ IVehicleSpeedService │   │ IDoorLockSvc │   │ IClimateService      │
+│ plugins/ 上电即在      │   │ plugins/     │   │ available/ OTA 升级目标 │
+└──────────────────────┘   └──────────────┘   └──────────────────────┘
+               │
+┌──────────────┴─────────────────────────┐
+│ OtaUpdater（OTA 服务，available/）       │ ota climate 命令 = 云端下发新固件
+│ DsHealthMonitor（健康监测，DS 声明式）   │ 无 Activator，SCR 自动注册健康报告服务
+└────────────────────────────────────────┘
+```
+
+### 三个工业场景（tools/scripts/ 可重放）
+
+| 场景 | 脚本 | 演示的工程价值 |
+|---|---|---|
+| **故障降级** | `scenario_vehicle.txt` | `uninstall DoorLockEcu` 模拟 ECU 掉线：dashboard 显示"离线（降级运行）"，车辆继续行驶而非整车瘫痪；装回即恢复。DS 健康报告实时反映 |
+| **OTA 在线升级** | `scenario_vehicle_ota.txt` | `install OtaUpdater.dll`（OTA 服务本身也是模块）→ `ota climate`：行驶中（进程不退出）刷入 ClimateEcuV2 新固件，ranking=10 自动接管服务，车辆零停机 |
+| **云端配置下发** | `scenario_vehicle_config.txt` | `config set demo.climate target_temp 20`：CM 推送配置到空调 ECU 的 ManagedService，对应车联网的远程配置 |
+
+### 工程能力对照（为什么这不止是玩具）
+
+- **服务即整车网络节点**：ECU 上下线 = 服务注册/注销，节点管理 = ServiceTracker——SOA 架构的完整映射
+- **OTA = 热插拔的工业形态**：版本并存（V1/V2 同接口共存）+ ranking 接管，是真实 OTA 的核心机制
+- **配置下发 = CM**：云端配置经 ConfigurationAdmin 异步推送到 ECU，回调在 CM 线程（实现已按规范§12 加锁）
+- **域控属性**：服务带 `domain` 属性（chassis/body/cockpit），可按 LDAP 过滤做区域管理
+- **现场日志**：所有 ECU 事件写入 xlog（主机名文件名/微秒/线程名/序号）——满足 docs/日志系统要求.txt 全部 14 条
+- **命令扩展零侵入**：车辆命令经白板模式注册，host 对"车载"领域一无所知

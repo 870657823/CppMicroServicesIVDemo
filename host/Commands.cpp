@@ -166,11 +166,12 @@ public:
   void Execute(std::string const& args) override
   {
     std::istringstream iss(args);
-    std::string sub, key, value;
-    iss >> sub >> key;
+    std::string sub, pid, key, value;
+    iss >> sub >> pid >> key;
     std::getline(iss >> std::ws, value);
-    if (sub != "set" || key.empty() || value.empty()) {
-      std::cout << "用法: config set <键> <值>（例如: config set greeting 早上好）\n";
+    if (sub != "set" || pid.empty() || key.empty() || value.empty()) {
+      std::cout << "用法: config set <pid> <键> <值>（例如: config set demo.climate target_temp 20）\n";
+      std::cout << "（pid 是被配置方注册 ManagedService 时的 service.pid，用 services 查看）\n";
       return;
     }
     auto cmRef = m_ctx.GetServiceReference<cm::ConfigurationAdmin>();
@@ -179,13 +180,12 @@ public:
       return;
     }
     auto cmSvc = m_ctx.GetService(cmRef);
-    // pid 与 ConfiguredGreeter 注册 ManagedService 时的 service.pid 对应
-    auto configuration = cmSvc->GetConfiguration("demo.configuredgreeter");
+    auto configuration = cmSvc->GetConfiguration(pid);
     cppmicroservices::AnyMap props(cppmicroservices::AnyMap::UNORDERED_MAP);
     props[key] = value;
-    std::cout << "[config] 已提交配置 " << key << " = " << value
+    std::cout << "[config] 已向 pid=" << pid << " 提交配置 " << key << " = " << value
               << "（等待 CM 异步推送给 ManagedService...）\n";
-    // Update 返回 future：等推送完成再继续，保证后续 greet 看到的是新配置
+    // Update 返回 future：等推送完成再继续，保证后续命令看到的是新配置
     configuration->Update(props).wait();
   }
 private:
@@ -308,7 +308,7 @@ void RegisterBuiltinCommands(cppmicroservices::BundleContext ctx)
   Register(ctx, std::make_shared<LifecycleCommand>(ctx, "uninstall"),
            "uninstall", "uninstall <id|符号名> —— 卸载 Bundle（Windows 下 DLL 文件仍被进程占用）");
   Register(ctx, std::make_shared<ConfigCommand>(ctx),
-           "config", "config set <键> <值> —— 通过 ConfigurationAdmin 修改配置（运行时生效）");
+           "config", "config set <pid> <键> <值> —— 通过 ConfigurationAdmin 向指定 pid 推送配置（运行时生效）");
   Register(ctx, std::make_shared<HelpCommand>(ctx),
            "help", "help —— 显示本帮助（动态枚举服务注册表）");
   Register(ctx, std::make_shared<LogLevelCommand>(),

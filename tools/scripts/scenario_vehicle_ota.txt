@@ -1,0 +1,9 @@
+install ClimateEcu.dll
+temp 24
+dashboard
+install OtaUpdater.dll
+ota climate
+dashboard
+uninstall ClimateEcu
+dashboard
+quit

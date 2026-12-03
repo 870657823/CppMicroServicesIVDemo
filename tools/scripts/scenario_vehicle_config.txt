@@ -1,0 +1,4 @@
+install ClimateEcu.dll
+config set demo.climate target_temp 20
+dashboard
+quit

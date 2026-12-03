@@ -1,0 +1,15 @@
+{
+  "bundle.symbolic_name" : "DsHealthMonitor",
+  "scr" : {
+    "version" : 1,
+    "components" : [{
+      "implementation-class" : "demo::DsHealthMonitorImpl",
+      "service" : {
+        "interfaces" : ["demo::IVehicleHealthService"]
+      },
+      "properties" : {
+        "service.ranking" : 1
+      }
+    }]
+  }
+}

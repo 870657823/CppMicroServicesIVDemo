@@ -1,0 +1,12 @@
+install DsHealthMonitor.dll
+dashboard
+speed 80
+dashboard
+lock
+unlock
+dashboard
+uninstall DoorLockEcu
+dashboard
+install DoorLockEcu.dll
+dashboard
+quit

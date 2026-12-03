@@ -44,6 +44,9 @@ run_case scenario_events scenario_events.txt "事件·Bundle" "已停止" "服�
 run_case scenario_ds    scenario_ds.txt    "SCR 实例化" "[DS]" "SCR 销毁"
 run_case regression_noprobs regression_noprobs.txt "ranking=<无>" "不带任何属性"
 run_case scenario_commands scenario_commands.txt "未知命令: echo" "echo·来自插件" "greetall <名字>" "已注册命令"
+run_case scenario_vehicle scenario_vehicle.txt "车速 ECU  : 在线" "80.0 km/h" "离线（降级运行）" "车速=在线 门锁=在线 空调=离线"
+run_case scenario_vehicle_ota scenario_vehicle_ota.txt "新固件已激活: ClimateEcuV2" "固件 v2.0" "模式 auto"
+run_case scenario_vehicle_config scenario_vehicle_config.txt "收到云端配置" "目标 20.0"
 
 # 日志场景：先清空 logs 目录保证计数断言确定；除控制台断言外还检查日志文件内容
 rm -rf build/bin/Debug/logs
