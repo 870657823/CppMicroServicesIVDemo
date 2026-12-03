@@ -1,4 +1,4 @@
 {
-  "bundle.symbolic_name" : "demo_extra_commands",
+  "bundle.symbolic_name" : "ExtraCommands",
   "bundle.activator" : true
 }

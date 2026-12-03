@@ -2,6 +2,6 @@
 # 用于复现"消费方对空 Any 调 ToString() 崩溃"的问题（README 第 6 节踩坑 3）。
 # 放 available/，只有 scripts/regression_noprobs.txt 会安装它。
 add_demo_bundle(NoPropsGreeter
-  BUNDLE_NAME demo_greeter_noprops
+  BUNDLE_NAME NoPropsGreeter
   SRCS Activator.cpp
   OUTPUT_DIR available)

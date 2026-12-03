@@ -1,4 +1,4 @@
 {
-  "bundle.symbolic_name" : "demo_xlog_service",
+  "bundle.symbolic_name" : "XLogService",
   "bundle.activator" : true
 }

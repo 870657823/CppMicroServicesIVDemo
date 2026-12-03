@@ -121,11 +121,11 @@ cd build/bin/Debug
 
 ```
 greet 世界                        → [greet] 你好，世界！（来自 GreeterProvider V1）
-stop demo_greeter_provider        → Activator::Stop 日志 + [事件] 停止中/已停止 + [GreeterClient] 服务下线
+stop GreeterProvider        → Activator::Stop 日志 + [事件] 停止中/已停止 + [GreeterClient] 服务下线
 greet 世界                        → 未找到问候服务（IGreeter）——优雅降级
-start demo_greeter_provider       → Activator::Start + 服务上线
+start GreeterProvider       → Activator::Start + 服务上线
 greet 世界                        → 问候恢复
-uninstall demo_greeter_provider   → 服务再次消失
+uninstall GreeterProvider   → 服务再次消失
 install GreeterProvider.dll       → 一条命令看全 INSTALLED→RESOLVED→STARTING→ACTIVE
 greet 世界                        → 问候再次恢复
 ```
@@ -139,9 +139,9 @@ greet 世界                        → 问候再次恢复
 greet 世界                        → V1 问候
 install GreeterProviderV2.dll     → 运行中装入 V2（version=2, ranking=10）
 greet 世界                        → 自动切换为 V2 问候（进程没有重启！）
-uninstall demo_greeter_provider   → 卸掉 V1
+uninstall GreeterProvider   → 卸掉 V1
 greet 世界                        → 仍是 V2
-uninstall demo_greeter_provider_v2 / install GreeterProvider.dll → 回到 V1
+uninstall GreeterProviderV2 / install GreeterProvider.dll → 回到 V1
 ```
 
 **看点**：两个版本的实现**并存**在服务注册表里，消费方按 `service.ranking`
@@ -181,7 +181,7 @@ greet 世界                        → [可配置] 晚上好，世界！
   这是理解框架内部行为最好的"慢动作回放"。
 - `scenario_ds.txt`：装入 DSGreeter 后观察：
   - SCR（`declarative_services` Bundle）解析 manifest 里的 `"scr"` 声明，**组件注册的是 ServiceFactory**（服务列表里接口显示 `org.cppmicroservices.factory,demo::IGreeter`），**第一次被使用时才真正实例化**（延迟激活）；
-  - `stop demo_greeter_ds` 后组件被 SCR 销毁、服务消失——全程没有 Activator 代码。
+  - `stop DSGreeter` 后组件被 SCR 销毁、服务消失——全程没有 Activator 代码。
 - `scenario_commands.txt`：白板模式——运行中 `install ExtraCommands.dll`，
   `help` 立刻多出 `echo`/`greetall` 两条命令（host 未重新编译、未重启）；
   `uninstall` 后命令立即消失。host 的命令中心只认 `ICommand` 服务接口。
@@ -236,7 +236,7 @@ bash scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 P
 
 1. **Bundle 符号名不能含点**：`CPPMICROSERVICES_EXPORT_BUNDLE_ACTIVATOR` 会把
    `US_BUNDLE_NAME` 拼进 C 函数名，所以符号名必须是合法 C 标识符
-   （本项目用 `demo_greeter_provider` 风格，与框架自带的 `log_service` 一致）。
+   （本项目用 `GreeterProvider` 风格，与框架自带的 `log_service` 一致）。
 2. **`service.ranking` 必须是 int**：写成字符串会导致按 ranking 选服务失效。
 3. **空 `Any` 不能调 `ToString()`**：服务没有某属性时 `GetProperty` 返回空 Any，
    直接 `ToString()` 抛异常（本项目的 `services` 命令曾因此崩溃，修复见 `PropToString`）。

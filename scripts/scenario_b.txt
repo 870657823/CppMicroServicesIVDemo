@@ -1,9 +1,9 @@
 greet 世界
 install GreeterProviderV2.dll
 greet 世界
-uninstall demo_greeter_provider
+uninstall GreeterProvider
 greet 世界
-uninstall demo_greeter_provider_v2
+uninstall GreeterProviderV2
 greet 世界
 install GreeterProvider.dll
 greet 世界

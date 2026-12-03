@@ -1,4 +1,4 @@
 {
-  "bundle.symbolic_name" : "demo_event_spy",
+  "bundle.symbolic_name" : "EventSpy",
   "bundle.activator" : true
 }

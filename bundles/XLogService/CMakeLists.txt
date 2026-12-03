@@ -5,6 +5,6 @@
 # 全部汇入项目的统一日志文件（单一文件、统一格式、带微秒/线程名/序号）。
 # 放 plugins/：作为基线设施自动装载（它就是"新的 log_service"）。
 add_demo_bundle(XLogService
-  BUNDLE_NAME demo_xlog_service
+  BUNDLE_NAME XLogService
   SRCS Activator.cpp)
 target_link_libraries(XLogService xlog)

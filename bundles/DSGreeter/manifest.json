@@ -1,5 +1,5 @@
 {
-  "bundle.symbolic_name" : "demo_greeter_ds",
+  "bundle.symbolic_name" : "DSGreeter",
   "scr" : {
     "version" : 1,
     "components" : [{

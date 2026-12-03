@@ -1,4 +1,4 @@
 {
-  "bundle.symbolic_name" : "demo_greeter_provider_v2",
+  "bundle.symbolic_name" : "GreeterProviderV2",
   "bundle.activator" : true
 }

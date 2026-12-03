@@ -1,4 +1,4 @@
 {
-  "bundle.symbolic_name" : "demo_resource_demo",
+  "bundle.symbolic_name" : "ResourceDemo",
   "bundle.activator" : true
 }

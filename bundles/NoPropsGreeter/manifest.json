@@ -1,4 +1,4 @@
 {
-  "bundle.symbolic_name" : "demo_greeter_noprops",
+  "bundle.symbolic_name" : "NoPropsGreeter",
   "bundle.activator" : true
 }

@@ -17,6 +17,6 @@ add_custom_command(
   VERBATIM)
 
 add_demo_bundle(DSGreeter
-  BUNDLE_NAME demo_greeter_ds
+  BUNDLE_NAME DSGreeter
   SRCS DSGreeterImpl.cpp ${_glue}
   OUTPUT_DIR available)

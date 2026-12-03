@@ -1,5 +1,5 @@
-stop demo_greeter_provider
-start demo_greeter_provider
-uninstall demo_greeter_provider
+stop GreeterProvider
+start GreeterProvider
+uninstall GreeterProvider
 install GreeterProvider.dll
 quit
