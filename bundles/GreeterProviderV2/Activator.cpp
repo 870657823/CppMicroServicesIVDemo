@@ -17,8 +17,6 @@
 #include <iostream>
 #include <memory>
 
-using namespace cppmicroservices;
-
 namespace demo {
 
 /// IGreeter 的 V2 实现。问候语带 "V2" 标识，切换发生时肉眼可辨。
@@ -27,33 +25,33 @@ class GreeterV2 : public IGreeter
 public:
   std::string Greet(std::string const& name) override
   {
-    return "您好，" + name + "！（来自 GreeterProvider V2 · 全新实现）";
+    return "您好，" + name + "！（来自 GreeterProviderV2 · 全新实现）";
   }
 };
 
-class GreeterProviderV2Activator : public BundleActivator
+class GreeterProviderV2Activator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     std::cout << "[GreeterProviderV2] Activator::Start —— 注册 IGreeter 服务"
               << "（属性: version=2, service.ranking=10，高于 V1 的 1）\n";
 
-    ServiceProperties props;
+    cppmicroservices::ServiceProperties props;
     props["version"] = 2;
-    props[Constants::SERVICE_RANKING] = 10;
+    props[cppmicroservices::Constants::SERVICE_RANKING] = 10;
 
     m_registration = context.RegisterService<IGreeter>(std::make_shared<GreeterV2>(), props);
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     std::cout << "[GreeterProviderV2] Activator::Stop —— 注销 IGreeter 服务\n";
     m_registration.Unregister();
   }
 
 private:
-  ServiceRegistrationU m_registration;
+  cppmicroservices::ServiceRegistrationU m_registration;
 };
 
 } // namespace demo

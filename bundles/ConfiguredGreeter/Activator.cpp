@@ -25,7 +25,6 @@
 #include <mutex>
 #include <string>
 
-using namespace cppmicroservices;
 
 // CM 接口实际位于 cppmicroservices::service::cm 命名空间（3.8 版本现状），
 // 起个别名让代码更贴近文档中的 "cm::" 写法。
@@ -46,12 +45,12 @@ public:
   // ---- cm::ManagedService ----
   // ConfigurationAdmin 推送配置时回调。注意：回调发生在 CM 的线程池线程上，
   // 与调用 config set 的线程不是同一个——所以成员变量需要加锁。
-  void Updated(AnyMap const& properties) override
+  void Updated(cppmicroservices::AnyMap const& properties) override
   {
     std::lock_guard<std::mutex> lock(m_mutex);
     auto it = properties.find("greeting");
     if (it != properties.end()) {
-      m_greeting = any_cast<std::string>(it->second);
+      m_greeting = cppmicroservices::any_cast<std::string>(it->second);
       std::cout << "[ConfiguredGreeter] Updated 收到新配置：greeting = " << m_greeting << "\n";
     } else {
       std::cout << "[ConfiguredGreeter] Updated 收到配置，但没有 greeting 键，保持现状\n";
@@ -63,17 +62,17 @@ private:
   std::mutex m_mutex;
 };
 
-class ConfiguredGreeterActivator : public BundleActivator
+class ConfiguredGreeterActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     // 同一对象注册为两个接口：IGreeter（供 greet 调用）+
     // cm::ManagedService（供 ConfigurationAdmin 发现）。service.pid 是
     // ManagedService 的"配置地址"，host 的 config set 按它投递。
-    ServiceProperties props;
-    props[Constants::SERVICE_RANKING] = 5; // 高于 V1 的 1，装上后 greet 自动切换过来
-    props[Constants::SERVICE_PID] = std::string("demo.configuredgreeter");
+    cppmicroservices::ServiceProperties props;
+    props[cppmicroservices::Constants::SERVICE_RANKING] = 5; // 高于 V1 的 1，装上后 greet 自动切换过来
+    props[cppmicroservices::Constants::SERVICE_PID] = std::string("demo.configuredgreeter");
     props["version"] = 1;
 
     m_registration =
@@ -83,14 +82,14 @@ public:
                  "ManagedService（pid=demo.configuredgreeter）\n";
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     std::cout << "[ConfiguredGreeter] Activator::Stop —— 注销服务\n";
     m_registration.Unregister();
   }
 
 private:
-  ServiceRegistrationU m_registration;
+  cppmicroservices::ServiceRegistrationU m_registration;
 };
 
 } // namespace demo

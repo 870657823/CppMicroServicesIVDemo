@@ -17,6 +17,7 @@
 #include "CommandCenter.h"
 #include "Commands.h"
 #include "Console.h"
+#include "Platform.h"
 #include "xlog.h"
 
 #include "cppmicroservices/Bundle.h"
@@ -27,15 +28,12 @@
 #include "cppmicroservices/FrameworkFactory.h"
 #include "cppmicroservices/ServiceEvent.h"
 
-#include <windows.h>
-
 #include <io.h>
 
 #include <iostream>
 #include <streambuf>
 #include <string>
 
-using namespace cppmicroservices;
 
 namespace {
 
@@ -49,7 +47,7 @@ protected:
   {
     if (c == '\n') {
       if (!m_line.empty())
-        xlog::Write(xlog::Level::Debug, "framework", 0, m_line);
+        xlog::Write(xlog::Level::kDebug, "framework", 0, m_line);
       m_line.clear();
     } else {
       m_line += static_cast<char>(c);
@@ -65,9 +63,8 @@ private:
 
 int main()
 {
-  // 控制台切到 UTF-8，保证中文输出不乱码（源文件与字面量由 CMake 的 /utf-8 保证）
-  SetConsoleOutputCP(CP_UTF8);
-  SetConsoleCP(CP_UTF8);
+  // 控制台切到 UTF-8，保证中文输出不乱码（平台实现见 PlatformWindows.cpp）
+  demo::SetupConsoleUtf8();
 
   // 0. 先初始化日志系统（需求 1：logs/<app>.<hostname>.log），
   //    框架的内部日志经转发器也会进入这个文件（需求 11：单一文件）。
@@ -80,7 +77,7 @@ int main()
   //    这里接自定义 streambuf 转发进 xlog（替代原 compendium 的 LogService 方案）。
   FrameworkLogBuf fwLogBuf;
   std::ostream fwLog(&fwLogBuf);
-  Framework framework = FrameworkFactory().NewFramework(FrameworkConfiguration(), &fwLog);
+  cppmicroservices::Framework framework = cppmicroservices::FrameworkFactory().NewFramework(cppmicroservices::FrameworkConfiguration(), &fwLog);
   try {
     framework.Start();
   } catch (std::exception const& e) {
@@ -91,7 +88,7 @@ int main()
   std::cout << "[框架] Framework 已启动（系统 Bundle: " << framework.GetSymbolicName() << "）\n";
   XLOG_INFO << "framework started";
 
-  BundleContext ctx = framework.GetBundleContext();
+  cppmicroservices::BundleContext ctx = framework.GetBundleContext();
 
   // 2. 安装 compendium 运行时 Bundle：配置管理(CM)、声明式服务(SCR)。
   //    注意：原日志服务（log_service/LogServiceImpl）已被本项目的 xlog 替代，不再装载。
@@ -117,10 +114,10 @@ int main()
 
   // 4. host 自带的一对简单事件监听（EventSpy 插件会做更完整的演示）。
   //    注意注册时机在初始装载之后——监听器只能看到注册之后发生的事件。
-  ctx.AddBundleListener([](BundleEvent const& e) {
+  ctx.AddBundleListener([](cppmicroservices::BundleEvent const& e) {
     std::cout << "[host监听] Bundle 事件: " << e.GetBundle().GetSymbolicName() << "\n";
   });
-  ctx.AddServiceListener([](ServiceEvent const& e) {
+  ctx.AddServiceListener([](cppmicroservices::ServiceEvent const& e) {
     std::cout << "[host监听] Service 事件，来源 Bundle: "
               << e.GetServiceReference().GetBundle().GetSymbolicName() << "\n";
   });

@@ -24,19 +24,18 @@
 #include <memory>
 #include <vector>
 
-using namespace cppmicroservices;
 
 namespace demo {
 namespace {
 
-xlog::Level MapLevel(logservice::SeverityLevel level)
+xlog::Level MapLevel(cppmicroservices::logservice::SeverityLevel level)
 {
   switch (level) {
-  case logservice::SeverityLevel::LOG_ERROR:   return xlog::Level::Error;
-  case logservice::SeverityLevel::LOG_WARNING: return xlog::Level::Warn;
-  case logservice::SeverityLevel::LOG_INFO:    return xlog::Level::Info;
-  case logservice::SeverityLevel::LOG_DEBUG:
-  default:                                     return xlog::Level::Debug;
+  case cppmicroservices::logservice::SeverityLevel::LOG_ERROR:   return xlog::Level::kError;
+  case cppmicroservices::logservice::SeverityLevel::LOG_WARNING: return xlog::Level::kWarn;
+  case cppmicroservices::logservice::SeverityLevel::LOG_INFO:    return xlog::Level::kInfo;
+  case cppmicroservices::logservice::SeverityLevel::LOG_DEBUG:
+  default:                                     return xlog::Level::kDebug;
   }
 }
 
@@ -54,7 +53,7 @@ std::string ExceptionString(std::exception_ptr const& ex)
   return {};
 }
 
-std::string BundlePrefix(ServiceReferenceBase const& sr)
+std::string BundlePrefix(cppmicroservices::ServiceReferenceBase const& sr)
 {
   return "from bundle " + sr.GetBundle().GetSymbolicName() + ": ";
 }
@@ -76,7 +75,7 @@ std::string Fmt(std::string const& format, std::vector<std::string> const& args)
 // XLogger：logservice::Logger 的 xlog 转发实现。
 // Logger 接口是 6 级别 × 6 重载 = 36 个方法，用宏批量生成。
 // ---------------------------------------------------------------------------
-class XLogger final : public logservice::Logger
+class XLogger final : public cppmicroservices::logservice::Logger
 {
 public:
   explicit XLogger(std::string name) : m_name(std::move(name)) {}
@@ -93,17 +92,17 @@ public:
   { Emit(Lvl, Fmt(f, { a1, a2 })); } \
   void Name(std::string const& m, std::exception_ptr const ex) override \
   { Emit(Lvl, m + ExceptionString(ex)); } \
-  void Name(std::string const& m, ServiceReferenceBase const& sr) override \
+  void Name(std::string const& m, cppmicroservices::ServiceReferenceBase const& sr) override \
   { Emit(Lvl, BundlePrefix(sr) + m); } \
-  void Name(std::string const& m, ServiceReferenceBase const& sr, std::exception_ptr const ex) override \
+  void Name(std::string const& m, cppmicroservices::ServiceReferenceBase const& sr, std::exception_ptr const ex) override \
   { Emit(Lvl, BundlePrefix(sr) + m + ExceptionString(ex)); }
 
-  XLOG_LEVEL_METHODS(audit, xlog::Level::Info)
-  XLOG_LEVEL_METHODS(trace, xlog::Level::Debug)
-  XLOG_LEVEL_METHODS(debug, xlog::Level::Debug)
-  XLOG_LEVEL_METHODS(info,  xlog::Level::Info)
-  XLOG_LEVEL_METHODS(warn,  xlog::Level::Warn)
-  XLOG_LEVEL_METHODS(error, xlog::Level::Error)
+  XLOG_LEVEL_METHODS(audit, xlog::Level::kInfo)
+  XLOG_LEVEL_METHODS(trace, xlog::Level::kDebug)
+  XLOG_LEVEL_METHODS(debug, xlog::Level::kDebug)
+  XLOG_LEVEL_METHODS(info,  xlog::Level::kInfo)
+  XLOG_LEVEL_METHODS(warn,  xlog::Level::kWarn)
+  XLOG_LEVEL_METHODS(error, xlog::Level::kError)
 
 #undef XLOG_LEVEL_METHODS
 
@@ -114,62 +113,62 @@ private:
 // ---------------------------------------------------------------------------
 // XLogServiceImpl：LogService（4 个 Log 重载）+ LoggerFactory（2 个 getLogger）
 // ---------------------------------------------------------------------------
-class XLogServiceImpl final : public logservice::LogService
+class XLogServiceImpl final : public cppmicroservices::logservice::LogService
 {
 public:
   // ---- LogService ----
-  void Log(logservice::SeverityLevel level, std::string const& message) override
+  void Log(cppmicroservices::logservice::SeverityLevel level, std::string const& message) override
   {
     xlog::Write(MapLevel(level), "logservice", 0, message);
   }
-  void Log(logservice::SeverityLevel level, std::string const& message,
+  void Log(cppmicroservices::logservice::SeverityLevel level, std::string const& message,
            std::exception_ptr const ex) override
   {
     Log(level, message + ExceptionString(ex));
   }
-  void Log(ServiceReferenceBase const& sr, logservice::SeverityLevel level,
+  void Log(cppmicroservices::ServiceReferenceBase const& sr, cppmicroservices::logservice::SeverityLevel level,
            std::string const& message) override
   {
     Log(level, BundlePrefix(sr) + message);
   }
-  void Log(ServiceReferenceBase const& sr, logservice::SeverityLevel level,
+  void Log(cppmicroservices::ServiceReferenceBase const& sr, cppmicroservices::logservice::SeverityLevel level,
            std::string const& message, std::exception_ptr const ex) override
   {
     Log(level, BundlePrefix(sr) + message + ExceptionString(ex));
   }
 
   // ---- LoggerFactory ----
-  std::shared_ptr<logservice::Logger> getLogger(std::string const& name) const override
+  std::shared_ptr<cppmicroservices::logservice::Logger> getLogger(std::string const& name) const override
   {
     return std::make_shared<XLogger>(name);
   }
-  std::shared_ptr<logservice::Logger> getLogger(Bundle const& bundle,
+  std::shared_ptr<cppmicroservices::logservice::Logger> getLogger(cppmicroservices::Bundle const& bundle,
                                                 std::string const& name) const override
   {
     return std::make_shared<XLogger>(bundle.GetSymbolicName() + "/" + name);
   }
 };
 
-class XLogServiceActivator : public BundleActivator
+class XLogServiceActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     // 一次注册挂两个接口（LogService 继承 LoggerFactory，框架两侧路由都能发现）
-    m_registration = context.RegisterService<logservice::LogService, logservice::LoggerFactory>(
+    m_registration = context.RegisterService<cppmicroservices::logservice::LogService, cppmicroservices::logservice::LoggerFactory>(
       std::make_shared<XLogServiceImpl>());
     std::cout << "[XLogService] 已注册 xlog 版 LogService —— 框架/compendium 日志将汇入统一日志文件\n";
     XLOG_INFO << "xlog-backed LogService registered";
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     m_registration.Unregister();
     XLOG_INFO << "xlog-backed LogService unregistered";
   }
 
 private:
-  ServiceRegistrationU m_registration;
+  cppmicroservices::ServiceRegistrationU m_registration;
 };
 
 } // namespace

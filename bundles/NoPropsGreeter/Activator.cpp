@@ -10,8 +10,6 @@
 #include <iostream>
 #include <memory>
 
-using namespace cppmicroservices;
-
 namespace demo {
 
 class NoPropsGreeter : public IGreeter
@@ -23,20 +21,20 @@ public:
   }
 };
 
-class NoPropsGreeterActivator : public BundleActivator
+class NoPropsGreeterActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     // 注意：没有 version、没有 service.ranking —— 完全不带属性注册
     m_registration = context.RegisterService<IGreeter>(std::make_shared<NoPropsGreeter>());
     std::cout << "[NoPropsGreeter] 已注册不带任何属性的 IGreeter\n";
   }
 
-  void Stop(BundleContext) override { m_registration.Unregister(); }
+  void Stop(cppmicroservices::BundleContext) override { m_registration.Unregister(); }
 
 private:
-  ServiceRegistrationU m_registration;
+  cppmicroservices::ServiceRegistrationU m_registration;
 };
 
 } // namespace demo

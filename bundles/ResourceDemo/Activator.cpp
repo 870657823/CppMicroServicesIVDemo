@@ -17,19 +17,17 @@
 #include <iostream>
 #include <string>
 
-using namespace cppmicroservices;
-
 namespace demo {
 
-class ResourceDemoActivator : public BundleActivator
+class ResourceDemoActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     std::cout << "[ResourceDemo] Activator::Start —— 读取本 Bundle 的内嵌资源\n";
 
     // GetBundle() 拿到"自己"这个 Bundle；资源名 = 嵌入时的相对路径
-    BundleResource resource = context.GetBundle().GetResource("resources/hello.txt");
+    cppmicroservices::BundleResource resource = context.GetBundle().GetResource("resources/hello.txt");
     if (!resource) {
       std::cout << "[ResourceDemo] 资源 resources/hello.txt 不存在！\n";
       return;
@@ -40,13 +38,13 @@ public:
               << "  （磁盘上并不存在，内容嵌在 DLL 里）\n";
 
     // BundleResourceStream 把资源包装成标准 istream
-    BundleResourceStream stream(resource);
+    cppmicroservices::BundleResourceStream stream(resource);
     std::string line;
     while (std::getline(stream, line))
       std::cout << "[ResourceDemo] 资源内容| " << line << "\n";
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     std::cout << "[ResourceDemo] Activator::Stop\n";
   }

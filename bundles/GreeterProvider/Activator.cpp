@@ -17,8 +17,6 @@
 #include <iostream>
 #include <memory>
 
-using namespace cppmicroservices;
-
 namespace demo {
 
 /// IGreeter 的 V1 实现。问候语带 "V1" 标识，便于在热升级演示中区分版本。
@@ -31,24 +29,24 @@ public:
   }
 };
 
-class GreeterProviderActivator : public BundleActivator
+class GreeterProviderActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     std::cout << "[GreeterProvider] Activator::Start —— 注册 IGreeter 服务"
               << "（属性: version=1, service.ranking=1）\n";
 
     // 服务属性必须是具体类型：ranking 用 int（写成字符串会导致排序失效）。
     // 消费方可以用 LDAP 表达式按这些属性过滤，例如 "(version>=2)"。
-    ServiceProperties props;
+    cppmicroservices::ServiceProperties props;
     props["version"] = 1;
-    props[Constants::SERVICE_RANKING] = 1;
+    props[cppmicroservices::Constants::SERVICE_RANKING] = 1;
 
     m_registration = context.RegisterService<IGreeter>(std::make_shared<GreeterV1>(), props);
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     // Bundle 停止时框架本来也会注销该 Bundle 的全部服务；
     // 这里显式 Unregister 是为了让"服务下线"的时刻与 Stop 回调在日志中严格对应。
@@ -57,7 +55,7 @@ public:
   }
 
 private:
-  ServiceRegistrationU m_registration;
+  cppmicroservices::ServiceRegistrationU m_registration;
 };
 
 } // namespace demo

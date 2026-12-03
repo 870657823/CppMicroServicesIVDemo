@@ -25,7 +25,6 @@
 #include <iostream>
 #include <memory>
 
-using namespace cppmicroservices;
 
 namespace demo {
 namespace {
@@ -44,7 +43,7 @@ public:
 class GreetAllCommand : public ICommand
 {
 public:
-  explicit GreetAllCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit GreetAllCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const& args) override
   {
     std::string const name = args.empty() ? "世界" : args;
@@ -58,7 +57,7 @@ public:
     for (auto const& ref : refs) {
       auto greeter = m_ctx.GetService(ref);
       if (greeter) {
-        auto ranking = ref.GetProperty(Constants::SERVICE_RANKING);
+        auto ranking = ref.GetProperty(cppmicroservices::Constants::SERVICE_RANKING);
         std::cout << "  <- " << ref.GetBundle().GetSymbolicName()
                   << " (ranking=" << (ranking.Empty() ? std::string("<无>") : ranking.ToString())
                   << "): " << greeter->Greet(name) << "\n";
@@ -66,23 +65,23 @@ public:
     }
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
-class ExtraCommandsActivator : public BundleActivator
+class ExtraCommandsActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     // 注册命令 = 注册带元数据属性的 ICommand 服务，与内建命令同一条通道
-    ServiceProperties echoProps;
-    echoProps["command.name"] = std::string("echo");
-    echoProps["command.usage"] = std::string("echo <文本> —— 回显文本（来自 ExtraCommands 插件）");
+    cppmicroservices::ServiceProperties echoProps;
+    echoProps[kCommandNameProp] = std::string("echo");
+    echoProps[kCommandUsageProp] = std::string("echo <文本> —— 回显文本（来自 ExtraCommands 插件）");
     m_echo = context.RegisterService<ICommand>(std::make_shared<EchoCommand>(), echoProps);
 
-    ServiceProperties greetAllProps;
-    greetAllProps["command.name"] = std::string("greetall");
-    greetAllProps["command.usage"] =
+    cppmicroservices::ServiceProperties greetAllProps;
+    greetAllProps[kCommandNameProp] = std::string("greetall");
+    greetAllProps[kCommandUsageProp] =
       std::string("greetall <名字> —— 调用所有 IGreeter 实现（来自 ExtraCommands 插件）");
     m_greetAll =
       context.RegisterService<ICommand>(std::make_shared<GreetAllCommand>(context), greetAllProps);
@@ -90,7 +89,7 @@ public:
     std::cout << "[ExtraCommands] 已注册命令: echo, greetall（输入 help 可见）\n";
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     std::cout << "[ExtraCommands] Activator::Stop —— 注销命令 echo, greetall\n";
     m_echo.Unregister();
@@ -98,8 +97,8 @@ public:
   }
 
 private:
-  ServiceRegistrationU m_echo;
-  ServiceRegistrationU m_greetAll;
+  cppmicroservices::ServiceRegistrationU m_echo;
+  cppmicroservices::ServiceRegistrationU m_greetAll;
 };
 
 } // namespace

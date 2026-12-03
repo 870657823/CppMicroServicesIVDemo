@@ -2,6 +2,7 @@
 
 #include "Console.h"
 #include "IGreeter.h"
+#include "Platform.h"
 #include "xlog.h"
 
 #include "cppmicroservices/AnyMap.h"
@@ -18,7 +19,6 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace cppmicroservices;
 
 // CM 接口实际位于 cppmicroservices::service::cm 命名空间（3.8 版本现状）
 namespace cm = cppmicroservices::service::cm;
@@ -32,7 +32,7 @@ namespace {
 class ListCommand : public ICommand
 {
 public:
-  explicit ListCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit ListCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const&) override
   {
     PrintSection("已安装的 Bundle");
@@ -43,7 +43,7 @@ public:
     }
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
 // ---------------------------------------------------------------------------
@@ -52,19 +52,19 @@ private:
 class ServicesCommand : public ICommand
 {
 public:
-  explicit ServicesCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit ServicesCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const&) override
   {
     PrintSection("服务注册表");
     for (auto const& ref : m_ctx.GetServiceReferences("", "")) {
-      std::cout << "  接口: " << PropToString(ref.GetProperty(Constants::OBJECTCLASS)) << "\n"
-                << "        service.id=" << PropToString(ref.GetProperty(Constants::SERVICE_ID))
-                << "  ranking=" << PropToString(ref.GetProperty(Constants::SERVICE_RANKING))
+      std::cout << "  接口: " << PropToString(ref.GetProperty(cppmicroservices::Constants::OBJECTCLASS)) << "\n"
+                << "        service.id=" << PropToString(ref.GetProperty(cppmicroservices::Constants::SERVICE_ID))
+                << "  ranking=" << PropToString(ref.GetProperty(cppmicroservices::Constants::SERVICE_RANKING))
                 << "  来自: " << ref.GetBundle().GetSymbolicName() << "\n";
     }
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
 // ---------------------------------------------------------------------------
@@ -73,7 +73,7 @@ private:
 class GreetCommand : public ICommand
 {
 public:
-  explicit GreetCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit GreetCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const& args) override
   {
     std::string const name = args.empty() ? "世界" : args;
@@ -89,7 +89,7 @@ public:
       std::cout << "[greet] " << greeter->Greet(name) << "\n";
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
 // ---------------------------------------------------------------------------
@@ -98,7 +98,7 @@ private:
 class InstallCommand : public ICommand
 {
 public:
-  explicit InstallCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit InstallCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const& args) override
   {
     if (args.empty()) {
@@ -121,7 +121,7 @@ public:
     InstallAndStart(m_ctx, { path });
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
 // ---------------------------------------------------------------------------
@@ -130,7 +130,7 @@ private:
 class LifecycleCommand : public ICommand
 {
 public:
-  LifecycleCommand(BundleContext ctx, std::string action) : m_ctx(ctx), m_action(std::move(action)) {}
+  LifecycleCommand(cppmicroservices::BundleContext ctx, std::string action) : m_ctx(ctx), m_action(std::move(action)) {}
   void Execute(std::string const& args) override
   {
     auto bundle = FindBundle(m_ctx, args);
@@ -152,7 +152,7 @@ public:
     }
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
   std::string m_action;
 };
 
@@ -162,7 +162,7 @@ private:
 class ConfigCommand : public ICommand
 {
 public:
-  explicit ConfigCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit ConfigCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const& args) override
   {
     std::istringstream iss(args);
@@ -181,7 +181,7 @@ public:
     auto cmSvc = m_ctx.GetService(cmRef);
     // pid 与 ConfiguredGreeter 注册 ManagedService 时的 service.pid 对应
     auto configuration = cmSvc->GetConfiguration("demo.configuredgreeter");
-    AnyMap props(AnyMap::UNORDERED_MAP);
+    cppmicroservices::AnyMap props(cppmicroservices::AnyMap::UNORDERED_MAP);
     props[key] = value;
     std::cout << "[config] 已提交配置 " << key << " = " << value
               << "（等待 CM 异步推送给 ManagedService...）\n";
@@ -189,7 +189,7 @@ public:
     configuration->Update(props).wait();
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
 // ---------------------------------------------------------------------------
@@ -198,14 +198,14 @@ private:
 class HelpCommand : public ICommand
 {
 public:
-  explicit HelpCommand(BundleContext ctx) : m_ctx(ctx) {}
+  explicit HelpCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
   void Execute(std::string const&) override
   {
     std::cout << "可用命令（来自服务注册表，插件热插后自动更新）：\n";
     std::vector<std::pair<std::string, std::string>> entries;
     for (auto const& ref : m_ctx.GetServiceReferences<ICommand>()) {
-      entries.emplace_back(PropToString(ref.GetProperty("command.name")),
-                           PropToString(ref.GetProperty("command.usage")));
+      entries.emplace_back(PropToString(ref.GetProperty(kCommandNameProp)),
+                           PropToString(ref.GetProperty(kCommandUsageProp)));
     }
     std::sort(entries.begin(), entries.end());
     for (auto const& [name, usage] : entries)
@@ -214,7 +214,7 @@ public:
     std::cout << "（提示：同一个类的实例可注册多条命令，如 start/stop/uninstall）\n";
   }
 private:
-  BundleContext m_ctx;
+  cppmicroservices::BundleContext m_ctx;
 };
 
 // ---------------------------------------------------------------------------
@@ -255,7 +255,7 @@ public:
     XLOG_INFO << "hex frame: " << xlog::Hex(frame, sizeof frame);
 
     // 每 2 次调用打一次（需求 12）：连敲几次 logdemo 观察
-    XLOG_EVERY(2, ::xlog::Level::Info) << "XLOG_EVERY(2) fired";
+    XLOG_EVERY(2, ::xlog::Level::kInfo) << "XLOG_EVERY(2) fired";
 
     // 变化检测（需求 12）：静态值在奇偶间变化，变了打日志，没变打 "."
     static std::atomic<int> sensor{ 0 };
@@ -279,18 +279,18 @@ public:
 };
 
 /// 小工具：把命令对象注册为带元数据属性的 ICommand 服务
-void Register(BundleContext ctx, std::shared_ptr<ICommand> cmd,
+void Register(cppmicroservices::BundleContext ctx, std::shared_ptr<ICommand> cmd,
               std::string const& name, std::string const& usage)
 {
-  ServiceProperties props;
-  props["command.name"] = name;
-  props["command.usage"] = usage;
+  cppmicroservices::ServiceProperties props;
+  props[kCommandNameProp] = name;
+  props[kCommandUsageProp] = usage;
   ctx.RegisterService<ICommand>(cmd, props);
 }
 
 } // namespace
 
-void RegisterBuiltinCommands(BundleContext ctx)
+void RegisterBuiltinCommands(cppmicroservices::BundleContext ctx)
 {
   Register(ctx, std::make_shared<ListCommand>(ctx),
            "list", "list —— 列出所有 Bundle（ID/符号名/生命周期状态/文件位置）");

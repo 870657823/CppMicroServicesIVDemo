@@ -14,14 +14,12 @@
 
 #include <iostream>
 
-using namespace cppmicroservices;
-
 namespace demo {
 
-class GreeterClientActivator : public BundleActivator
+class GreeterClientActivator : public cppmicroservices::BundleActivator
 {
 public:
-  void Start(BundleContext context) override
+  void Start(cppmicroservices::BundleContext context) override
   {
     std::cout << "[GreeterClient] Activator::Start —— 打开 ServiceTracker 跟踪 IGreeter\n";
 
@@ -41,7 +39,7 @@ public:
     m_tracker->Open();
   }
 
-  void Stop(BundleContext) override
+  void Stop(cppmicroservices::BundleContext) override
   {
     std::cout << "[GreeterClient] Activator::Stop —— 关闭 ServiceTracker\n";
     m_tracker->Close();

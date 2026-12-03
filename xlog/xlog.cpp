@@ -1,11 +1,10 @@
 #include "xlog.h"
+#include "Platform.h"
 
 #include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/stdout_sinks.h>
 #include <spdlog/spdlog.h>
-
-#include <windows.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -25,7 +24,7 @@ struct State
   std::shared_ptr<spdlog::logger> logger;              // 异步 logger，pattern 仅 "%v"
   std::shared_ptr<spdlog::sinks::sink> fileSink;       // 当前日志文件的 sink（归档时要换掉）
   std::shared_ptr<spdlog::sinks::sink> consoleSink;
-  std::atomic<int> level{ static_cast<int>(Level::Debug) };
+  std::atomic<int> level{ static_cast<int>(Level::kDebug) };
   std::atomic<unsigned long long> seq{ 0 };            // 需求 14：全局递增序号
   std::string currentPath;                             // <app>.<hostname>.log
   std::string archivePrefix;                           // <app>.<hostname>.<pid>.
@@ -144,14 +143,6 @@ void CleanupOldArchives(std::string const& logDir, std::string const& archivePre
   }
 }
 
-std::string Hostname()
-{
-  char buf[MAX_COMPUTERNAME_LENGTH + 1] = { 0 };
-  DWORD size = sizeof buf;
-  if (GetComputerNameA(buf, &size))
-    return buf;
-  return "unknown-host";
-}
 
 } // namespace
 
@@ -163,8 +154,8 @@ void Init(std::string const& appName, std::string const& logDir,
   g = std::make_unique<State>();
 
   fs::create_directories(logDir);
-  std::string const host = Hostname();
-  unsigned long const pid = GetCurrentProcessId();
+  std::string const host = xlog::Hostname();
+  unsigned long const pid = ProcessId();
 
   g->currentPath = logDir + "\\" + appName + "." + host + ".log";
   g->archivePrefix = logDir + "\\" + appName + "." + host + "." + std::to_string(pid) + ".";
@@ -187,7 +178,7 @@ void Init(std::string const& appName, std::string const& logDir,
   g->level = static_cast<int>(level);
 
   SetCurrentThreadName("main"); // 约定：Init 由主线程调用
-  Write(Level::Info, "xlog", 0,
+  Write(Level::kInfo, "xlog", 0,
         "log system ready file=" + g->currentPath);
 }
 
@@ -195,7 +186,7 @@ void Shutdown()
 {
   if (!g)
     return;
-  Write(Level::Info, "xlog", 0, "log system shutdown");
+  Write(Level::kInfo, "xlog", 0, "log system shutdown");
   g->logger->flush();
   spdlog::shutdown();
   g.reset();
@@ -209,17 +200,17 @@ void SetLevel(Level level)
 
 Level GetLevel()
 {
-  return g ? static_cast<Level>(g->level.load()) : Level::Info;
+  return g ? static_cast<Level>(g->level.load()) : Level::kInfo;
 }
 
 Level LevelFromString(std::string const& s)
 {
-  if (s == "debug") return Level::Debug;
-  if (s == "info")  return Level::Info;
-  if (s == "warn")  return Level::Warn;
-  if (s == "error") return Level::Error;
-  if (s == "off")   return Level::Off;
-  return Level::Info;
+  if (s == "debug") return Level::kDebug;
+  if (s == "info")  return Level::kInfo;
+  if (s == "warn")  return Level::kWarn;
+  if (s == "error") return Level::kError;
+  if (s == "off")   return Level::kOff;
+  return Level::kInfo;
 }
 
 std::string const& LevelToString(Level level)
@@ -234,9 +225,8 @@ void SetCurrentThreadName(std::string const& name)
     std::lock_guard<std::mutex> lock(g->tidMapMutex);
     g->tidNames[ThreadIdString()] = name;
   }
-  // 同时设置 OS 级线程名（VS 调试器"线程"窗口可见）
-  std::wstring wname(name.begin(), name.end());
-  SetThreadDescription(GetCurrentThread(), wname.c_str());
+  // 同时设置 OS 级线程名（VS 调试器"线程"窗口可见，实现见 PlatformWindows.cpp）
+  OsSetThreadName(name);
 }
 
 void Write(Level level, const char* file, int line, std::string const& text)
@@ -287,7 +277,7 @@ ScopeTimer::~ScopeTimer()
   auto us = std::chrono::duration_cast<std::chrono::microseconds>(
               std::chrono::steady_clock::now() - m_begin)
               .count();
-  Write(Level::Info, m_file, m_line,
+  Write(Level::kInfo, m_file, m_line,
         std::string(m_func) + " took " + std::to_string(us) + " us");
 }
 

@@ -2,7 +2,16 @@
 #
 # host 本身不是 Bundle：它持有 Framework 对象，
 # 通过框架（系统 Bundle）的 BundleContext 完成安装/查询/调用等全部操作。
-add_executable(host main.cpp Console.cpp CommandCenter.cpp Commands.cpp)
+
+# 平台相关实现按规范§14 拆文件：不写 #ifdef，由构建系统选择编译哪个。
+set(_host_srcs main.cpp Console.cpp CommandCenter.cpp Commands.cpp)
+if(WIN32)
+  list(APPEND _host_srcs PlatformWindows.cpp)
+#elseif(UNIX)
+#  list(APPEND _host_srcs PlatformLinux.cpp)   # 新增平台时的扩展点
+endif()
+
+add_executable(host ${_host_srcs})
 target_link_libraries(host ${CppMicroServices_LIBRARIES} demo-common xlog)
 
 # 运行期依赖：把框架与 compendium 的 DLL 拷到 host 同目录，

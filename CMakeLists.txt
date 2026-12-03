@@ -1,12 +1,13 @@
 # ============================================================================
-# CppMicroServices 学习示范项目 —— 顶层 CMake
-# 用法：
-#   cmake -B build -G "Visual Studio 17 2022" -A x64 \
-#         -DCMAKE_PREFIX_PATH="<CppMicroServices 安装前缀>"
+# CppMicroServicesDemo —— CppMicroServices 学习示范项目（自包含、可整体分享）
+# 用法（框架已内置在 thirdparty/，通常无需任何额外参数）：
+#   cmake -B build -G "Visual Studio 17 2022" -A x64
 #   cmake --build build --config Debug
+# 若想使用别处的框架安装，可显式覆盖：
+#   cmake -B build -DCMAKE_PREFIX_PATH="<其它 CppMicroServices 安装前缀>"
 # ============================================================================
 cmake_minimum_required(VERSION 3.17)
-project(CmsDemo CXX)
+project(CppMicroServicesDemo CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +16,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # /utf-8 让源文件与字面量都按 UTF-8 处理（配合 host 里的 SetConsoleOutputCP(CP_UTF8)）。
 if(MSVC)
   add_compile_options(/utf-8)
+endif()
+
+# 框架默认内置在本项目的 thirdparty/ 里（相对路径，项目整体可移动、可打包分享）。
+# 允许用户通过 CMAKE_PREFIX_PATH 显式指定其它安装前缀来覆盖。
+if(NOT CMAKE_PREFIX_PATH)
+  get_filename_component(CMS_BUNDLED_PREFIX
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/CppMicroServices/install" ABSOLUTE)
+  if(EXISTS "${CMS_BUNDLED_PREFIX}/share/cppmicroservices3/cmake/CppMicroServicesConfig.cmake")
+    set(CMAKE_PREFIX_PATH "${CMS_BUNDLED_PREFIX}")
+    message(STATUS "使用内置框架: ${CMAKE_PREFIX_PATH}")
+  endif()
 endif()
 
 # 从 CppMicroServices 安装前缀找到框架（提供 usFunction* 系列辅助函数）。

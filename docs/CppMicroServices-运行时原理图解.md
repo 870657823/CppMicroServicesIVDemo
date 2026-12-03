@@ -1,10 +1,10 @@
 # CppMicroServices 运行时原理图解
 
 > 热插拔、动态模块语义、事件监听、日志输出——这四个机制到底是怎么实现的。
-> 本文基于你本机的框架源码（`thirdparty/CppMicroServices`，v3.8.13）逐条核实，
+> 本文基于你本机的框架源码（内置 `thirdparty/CppMicroServices`，v3.8.13）逐条核实，
 > 每个关键结论都标注了源码位置，可以在 VS2022 里 F11 亲眼验证。
 >
-> 配套实验：文中所有现象都可以在 `demo/` 项目里动手复现（场景脚本在 `demo/scripts/`）。
+> 配套实验：文中所有现象都可以在 `CppMicroServicesDemo/` 项目里动手复现（场景脚本在 `tools/scripts/`）。
 
 ---
 
@@ -344,7 +344,7 @@ BundlePrivate::Stop0()                          ← ① 热插拔/生命周期
 全程同步、单线程、顺序确定；DLL 仍在内存，但注册表已除名。
 ```
 
-再跑一遍 `./host.exe < ../../scripts/scenario_events.txt`，
+再跑一遍 `./host.exe < ../../tools/scripts/scenario_events.txt`，
 对照上面的序列看输出——四张表、两条日志通道、一个调度器的协作就全在眼前了。
 
 ---
@@ -363,6 +363,6 @@ BundlePrivate::Stop0()                          ← ① 热插拔/生命周期
 | DS（声明式装配） | `compendium/DeclarativeServices/src/` |
 | CM（配置推送） | `compendium/ConfigurationAdmin/src/` |
 
-调试建议：VS2022 打开 `demo/build/CmsDemo.sln`，host 设启动项，
+调试建议：VS2022 打开 `build/CppMicroServicesDemo.sln`，host 设启动项，
 在 `host/main.cpp` 的 `bundle.Start()` 处 F11，一路跟进
 `BundlePrivate::Start0()` —— 本文第一节的每一步都会在调试器里逐行上演。

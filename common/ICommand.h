@@ -4,6 +4,10 @@
 
 namespace demo {
 
+// 白板命令的元数据属性名（常量集中定义，避免散落的字符串字面量——规范§2）
+constexpr const char* kCommandNameProp = "command.name";
+constexpr const char* kCommandUsageProp = "command.usage";
+
 /**
  * 白板模式（Whiteboard Pattern）的命令接口 —— 命令中心的基石。
  *
@@ -11,7 +15,7 @@ namespace demo {
  * 任何 Bundle（包括运行中热插进来的 DLL）都可以把自己的命令
  * 注册成一个 ICommand 服务，host 通过服务注册表发现并调用。
  *
- * 注册时必须带两个服务属性（这是"白板"的元数据约定）：
+ * 注册时必须带两个服务属性（见上面的 kCommandNameProp / kCommandUsageProp）：
  *   command.name  —— 命令名，如 "greet"（host 用 LDAP 按它精确点名）
  *   command.usage —— 帮助文本，help 命令遍历注册表自动生成帮助
  */

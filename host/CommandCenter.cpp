@@ -4,23 +4,13 @@
 #include "ICommand.h"
 #include "xlog.h"
 
-#include <windows.h>
-
 #include <filesystem>
 #include <iostream>
 #include <sstream>
 
 namespace fs = std::filesystem;
-using namespace cppmicroservices;
 
 namespace demo {
-
-std::string ExeDir()
-{
-  char buf[MAX_PATH] = { 0 };
-  GetModuleFileNameA(nullptr, buf, MAX_PATH);
-  return fs::path(buf).parent_path().string();
-}
 
 std::vector<std::string> FindDllsByPrefix(std::string const& dir, std::string const& prefix)
 {
@@ -35,7 +25,7 @@ std::vector<std::string> FindDllsByPrefix(std::string const& dir, std::string co
   return result;
 }
 
-void InstallAndStart(BundleContext ctx, std::vector<std::string> const& dllPaths)
+void InstallAndStart(cppmicroservices::BundleContext ctx, std::vector<std::string> const& dllPaths)
 {
   for (auto const& path : dllPaths) {
     try {
@@ -60,12 +50,12 @@ void InstallAndStart(BundleContext ctx, std::vector<std::string> const& dllPaths
   }
 }
 
-std::string PropToString(Any const& prop)
+std::string PropToString(cppmicroservices::Any const& prop)
 {
   return prop.Empty() ? std::string("<无>") : prop.ToString();
 }
 
-Bundle FindBundle(BundleContext ctx, std::string const& idOrName)
+cppmicroservices::Bundle FindBundle(cppmicroservices::BundleContext ctx, std::string const& idOrName)
 {
   long id = -1;
   try {
@@ -77,10 +67,10 @@ Bundle FindBundle(BundleContext ctx, std::string const& idOrName)
     if (id >= 0 ? (b.GetBundleId() == id) : (b.GetSymbolicName() == idOrName))
       return b;
   }
-  return Bundle(); // 无效 Bundle
+  return cppmicroservices::Bundle();
 }
 
-bool DispatchCommand(BundleContext ctx, std::string const& line)
+bool DispatchCommand(cppmicroservices::BundleContext ctx, std::string const& line)
 {
   std::istringstream iss(line);
   std::string cmd;
@@ -96,7 +86,8 @@ bool DispatchCommand(BundleContext ctx, std::string const& line)
   // ★ 白板模式的核心：按 LDAP 属性在服务注册表里"点名"命令 ★
   // host 不知道这条命令是内建的还是某个插件刚热插进来的——不需要知道。
   // （演示程序未对 cmd 做 LDAP 转义，命令名请只用字母数字）
-  auto refs = ctx.GetServiceReferences<ICommand>("(command.name=" + cmd + ")");
+  auto refs = ctx.GetServiceReferences<ICommand>(
+    "(" + std::string(kCommandNameProp) + "=" + cmd + ")");
   if (refs.empty()) {
     std::cout << "未知命令: " << cmd << "（输入 help 查看可用命令）\n";
     return true;

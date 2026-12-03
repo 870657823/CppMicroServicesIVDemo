@@ -47,18 +47,18 @@ namespace xlog {
 
 enum class Level : int
 {
-  Debug = 0,
-  Info = 1,
-  Warn = 2,
-  Error = 3,
-  Off = 4
+  kDebug = 0,
+  kInfo = 1,
+  kWarn = 2,
+  kError = 3,
+  kOff = 4
 };
 
 /// 初始化日志系统：创建 logDir、确定日志文件名（含主机名）、清理过期归档、
 /// 启动异步写盘线程。appName 会成为文件名前缀（如 "cmsdemo"）。
 /// 调用线程自动登记为 "main"（约定：Init 由主线程调用）。
 XLOG_API void Init(std::string const& appName, std::string const& logDir,
-          Level level = Level::Debug, int retentionDays = 7);
+          Level level = Level::kDebug, int retentionDays = 7);
 
 /// 停止日志系统（冲刷并关闭）。进程退出前调用。
 XLOG_API void Shutdown();
@@ -112,7 +112,7 @@ public:
   /// Off 是"丢弃哨兵"（XLOG_EVERY 的空分支用），永不为真；其余按级别阈值过滤
   bool Enabled() const
   {
-    return m_level != Level::Off
+    return m_level != Level::kOff
            && static_cast<int>(m_level) >= static_cast<int>(GetLevel());
   }
 
@@ -141,7 +141,7 @@ public:
     : m_changed(changed), m_file(file), m_line(line)
   {
     if (!changed)
-      Write(Level::Info, file, line, "."); // 未变化：打"."表示"看过，没变"
+      Write(Level::kInfo, file, line, "."); // 未变化：打"."表示"看过，没变"
   }
   template <typename T>
   ChangeLog& operator<<(T const& value)
@@ -153,7 +153,7 @@ public:
   ~ChangeLog()
   {
     if (m_changed)
-      Write(Level::Info, m_file, m_line, m_buf.str());
+      Write(Level::kInfo, m_file, m_line, m_buf.str());
   }
 
 private:
@@ -186,10 +186,10 @@ private:
 
 // ---- 宏区（宏才能捕获调用点的 __FILE__/__LINE__）----
 
-#define XLOG_DEBUG ::xlog::LogLine(::xlog::Level::Debug, __FILE__, __LINE__)
-#define XLOG_INFO  ::xlog::LogLine(::xlog::Level::Info, __FILE__, __LINE__)
-#define XLOG_WARN  ::xlog::LogLine(::xlog::Level::Warn, __FILE__, __LINE__)
-#define XLOG_ERROR ::xlog::LogLine(::xlog::Level::Error, __FILE__, __LINE__)
+#define XLOG_DEBUG ::xlog::LogLine(::xlog::Level::kDebug, __FILE__, __LINE__)
+#define XLOG_INFO  ::xlog::LogLine(::xlog::Level::kInfo, __FILE__, __LINE__)
+#define XLOG_WARN  ::xlog::LogLine(::xlog::Level::kWarn, __FILE__, __LINE__)
+#define XLOG_ERROR ::xlog::LogLine(::xlog::Level::kError, __FILE__, __LINE__)
 
 #define XLOG_CONCAT_INNER(a, b) a##b
 #define XLOG_CONCAT(a, b) XLOG_CONCAT_INNER(a, b)
@@ -199,7 +199,7 @@ private:
   ([]{ static std::atomic<unsigned long long> counter{0}; \
        return (++counter % (n)) == 0ULL; }() \
      ? ::xlog::LogLine(LEVEL_MACRO_VALUE, __FILE__, __LINE__) \
-     : ::xlog::LogLine(::xlog::Level::Off, __FILE__, __LINE__))
+     : ::xlog::LogLine(::xlog::Level::kOff, __FILE__, __LINE__))
 
 /// 条件值变化时打日志，未变化打 "."（每个调用点独立记忆上一次值）
 #define XLOG_CHANGE(cond) \

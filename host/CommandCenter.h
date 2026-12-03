@@ -17,9 +17,6 @@
 
 namespace demo {
 
-/// 取 host.exe 所在目录（不用相对路径，保证从任何工作目录启动都能找到插件）。
-std::string ExeDir();
-
 /// 在目录中按文件名前缀查找 DLL（兼容 Debug 构建的 "d" 后缀与版本号）。
 std::vector<std::string> FindDllsByPrefix(std::string const& dir, std::string const& prefix);
 

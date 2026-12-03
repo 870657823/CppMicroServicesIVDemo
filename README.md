@@ -1,10 +1,10 @@
-# CppMicroServices 学习示范项目
+# CppMicroServicesDemo —— CppMicroServices 学习示范项目
 
 一个对照源码自学 [CppMicroServices](https://github.com/CppMicroServices/CppMicroServices)（C++ 的 OSGi 式动态服务框架）的最小示范项目。
 
 **核心看点：运行时热插拔与动态模块语义** —— 进程不退出，用命令行动态安装、启动、停止、卸载插件（Bundle），并亲眼看到服务随之出现、切换、消失。
 
-- 框架版本：**v3.8.13**（release tag，源码位于 `../thirdparty/CppMicroServices`）
+- 框架版本：**v3.8.13**（release tag，源码内置于 `thirdparty/CppMicroServices`）
 - 平台：Windows + Visual Studio 2022 + CMake（C++17）
 - 全部注释与输出为中文
 
@@ -32,11 +32,15 @@
 
 ## 2. 目录结构
 
+> 本项目**自包含、可整体打包分享**：框架源码与编译产物内置于 `thirdparty/`，
+> 全项目无绝对路径，解压后零参数即可构建运行。
+
 ```
-demo/
+CppMicroServicesDemo/
 ├── CMakeLists.txt            # 顶层工程；含 add_demo_bundle() 构建辅助函数
-├── common/IGreeter.h         # 各插件共享的服务接口（唯一耦合点）
+├── common/                   # 共享接口：IGreeter.h（服务）、ICommand.h（白板命令）
 ├── host/                     # 交互式宿主（本身不是 Bundle，持有 Framework）
+│   └── Platform*.cpp         # 平台实现按规范§14 拆分（CMake 选择编译）
 ├── bundles/
 │   ├── GreeterProvider/      # plugins/     —— 启动时自动安装+启动
 │   ├── GreeterClient/        # plugins/
@@ -49,7 +53,10 @@ demo/
 │   ├── XLogService/          # plugins/     —— xlog 版 LogService（替代框架自带日志实现）
 │   └── NoPropsGreeter/       # available/   —— 回归测试专用（无属性服务）
 ├── xlog/                     # 统一日志库（spdlog 封装 DLL，host 与 XLogService 共用）
-└── scripts/                  # 场景脚本（stdin 驱动 host）+ run_all.sh 回归
+├── tools/scripts/            # 场景脚本（stdin 驱动 host）+ run_all.sh 回归（规范§16 目录约定）
+├── docs/                     # 文档（原理图解、C++ 规范）
+├── thirdparty/CppMicroServices/  # 框架源码（v3.8.13）+ build/ + install/（已编译 Debug）
+└── build/                    # 本项目构建产物（不提交 git）
 ```
 
 > **为什么分 `plugins/` 和 `available/` 两个目录？**
@@ -67,12 +74,12 @@ demo/
 ### 3.1 构建框架本体（一次性）
 
 ```bash
-cd ../thirdparty/CppMicroServices
+cd thirdparty/CppMicroServices
 git fetch --depth 1 origin tag v3.8.13 && git checkout v3.8.13
 git submodule update --init third_party/boost/nowide   # 顶层 CMake 无条件引用它
 
 cmake -B build -G "Visual Studio 17 2022" -A x64 ^
-  -DCMAKE_INSTALL_PREFIX="E:/pj/cppframe/thirdparty/CppMicroServices/install" ^
+  -DCMAKE_INSTALL_PREFIX="<本项目根>/thirdparty/CppMicroServices/install" ^
   -DBUILD_SHARED_LIBS=ON -DUS_ENABLE_THREADING_SUPPORT=ON
 cmake --build build --config Debug --target INSTALL
 ```
@@ -82,13 +89,12 @@ cmake --build build --config Debug --target INSTALL
 ### 3.2 构建示范项目
 
 ```bash
-cd demo
-cmake -B build -G "Visual Studio 17 2022" -A x64 ^
-  -DCMAKE_PREFIX_PATH="E:/pj/cppframe/thirdparty/CppMicroServices/install"
+# 框架已内置，零参数即可配置（也可用 -DCMAKE_PREFIX_PATH 覆盖）
+cmake -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Debug
 ```
 
-产物在 `demo/build/bin/Debug/`：`host.exe` + 框架 DLL（构建时自动拷贝）+ `plugins/` + `available/`。
+产物在 `build/bin/Debug/`：`host.exe` + 框架 DLL（构建时自动拷贝）+ `plugins/` + `available/`。
 生成的是 VS2022 解决方案 `demo/build/CmsDemo.sln`，可在 VS 里打开开发调试。
 
 ## 4. 快速上手
@@ -114,7 +120,7 @@ cd build/bin/Debug
 
 ## 5. 热插拔实验（场景脚本可直接重放）
 
-每个实验对应 `scripts/` 下的一个脚本，可以`./host.exe < scripts/scenario_a.txt` 重放，
+每个实验对应 `tools/scripts/` 下的一个脚本，可以`./host.exe < tools/scripts/scenario_a.txt` 重放，
 也可以照着脚本手动敲。脚本里每行一条命令。
 
 ### 场景 A：服务的出现与消失（`scenario_a.txt`）
@@ -189,7 +195,7 @@ greet 世界                        → [可配置] 晚上好，世界！
 ### 一键回归
 
 ```bash
-bash scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 PASS/FAIL 汇总
+bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 PASS/FAIL 汇总
 ```
 
 ## 5.5 日志系统 xlog（spdlog 封装）
@@ -258,7 +264,7 @@ bash scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 P
 3. F5 启动，命中断点后按 **F11** 即可进入 `framework/src/bundle/BundleContext.cpp` 内部实现。
    （亦可直接打开 `thirdparty/CppMicroServices/build/CppMicroServices.sln` 浏览框架工程。）
 
-推荐阅读顺序（框架公开头文件，`install/include/cppmicroservices3/cppmicroservices/`）：
+推荐阅读顺序（框架公开头文件，`thirdparty/CppMicroServices/install/include/cppmicroservices3/cppmicroservices/`）：
 `Bundle.h`（状态机）→ `BundleContext.h`（一切操作入口）→ `BundleActivator.h` →
 `ServiceTracker.h` → `Constants.h`（标准服务属性名）→ `FrameworkFactory.h`。
 
@@ -279,3 +285,19 @@ bash scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 P
 
 未纳入演示的次要能力（可自行探索）：`ServiceFactory`/`PrototypeServiceFactory`（服务工厂作用域）、
 `ServiceObjects`、`BundleTracker`、`BundleFindHook` 等钩子、静态 Bundle（`BUILD_SHARED_LIBS=OFF`）。
+
+## 9. 与 docs/C++规范.md 的对齐情况
+
+本项目按 `docs/C++规范.md` 做了如下对齐（也是阅读源码时可以关注的设计点）：
+
+| 规范条目 | 本项目的落实 |
+|---|---|
+| §2 命名空间 | 全部代码在 `demo`/`xlog` 命名空间内；不使用 `using namespace`（框架类型一律 `cppmicroservices::` 显式限定）；常量集中为 `constexpr`（如 `kCommandNameProp`） |
+| §4 命名 | 类大驼峰、函数大驼峰、变量小驼峰、成员 `m_` 前缀；枚举值 `k` 前缀（`xlog::Level::kDebug` 等） |
+| §14 跨平台拆文件 | Windows 专属代码集中在 `host/PlatformWindows.cpp` 与 `xlog/PlatformWindows.cpp`，其余源码零 `#ifdef`、零 `windows.h`；新增平台只需加实现文件 + CMake 一条 `elseif` |
+| §16 目录组织 | 源码（host/bundles/xlog/common）、工具脚本（tools/scripts）、文档（docs）、第三方（thirdparty）、构建产物（build，不入库）分目录 |
+| §6 值/对象语义 | `xlog::LogLine` 移动专属（禁拷贝）；服务对象一律 `std::shared_ptr` |
+| §1 隐藏类 | 各 `.cpp` 内部辅助类/函数全部放匿名命名空间（Commands.cpp、EventSpy 等） |
+| §12 回调纪律 | CM 回调线程与调用线程不同——ConfiguredGreeter 用 mutex 保护（源码注释标明） |
+| §3 最小暴露 | `ICommand`/`IGreeter` 只有一个纯虚方法；host 只暴露 `RegisterBuiltinCommands` 等少数函数 |
+| §19 日志 | xlog 完整实现全部 14 条（见 5.5 节对照表） |
