@@ -391,6 +391,12 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
   A: CMake 源清单只列了 .cpp。头文件/manifest.json 已补列进目标源清单（不编译，只为 IDE 可见）。
 - **Q: 和 Qt 插件系统（QPluginLoader）的区别？**
   A: Qt 是"宿主留插座"的星型扩展（无注册表/无状态机/无事件），CppMicroServices 是"服务注册表中介"的网状架构（生命周期+服务发现+事件+热插拔）。
+- **Q: service.pid 是哪里定义的？**
+  A: 属性名是框架/OSGi 标准常量（`Constants::SERVICE_PID` = "service.pid"）；属性值由注册方自己写进 ServiceProperties（本项目：`demo.climate`、`demo.configuredgreeter`）。它是 ManagedService 的"配置收件地址"，与 Bundle 名、接口名无关。
+- **Q: service.pid 和 service.id 是一回事吗？**
+  A: 不是。service.id 是框架给**每个**服务自动分配的递增序号（排序用）；service.pid 是**你主动写**的属性，只有想被 CM 配置的服务（ManagedService/DS 组件）才需要——不写能注册但收不到配置，普通服务写了也没人看。
+- **Q: ConfigurationAdmin 怎么按 pid 找到 ManagedService？**
+  A: 它**不找**。CM 内部有两张独立的表：`configurations_`（pid→配置，GetConfiguration 只管这张，所以错误 pid 静默建档）和 `trackedManagedServices_`（pid→服务，由 ServiceTracker 长期跟踪填充）。Update 时写左表、按 pid 在右表找收件人异步推送；服务下线配置不丢，重新上线时 CM 重放当前配置。
 - **Q: config set 为什么"没效果"？**
   A: 三种常见原因：pid 拼错（CM 对未知 pid 静默创建空配置——config 命令现会警告）、目标方没注册 ManagedService、dashboard/消费方显示的是另一个 ranking 更高的实现。pid 是 `service.pid` 属性，不是 Bundle 名。
 - **Q: BundleResource 只能读文本吗？**
