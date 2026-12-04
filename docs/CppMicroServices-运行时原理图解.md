@@ -42,7 +42,7 @@
 一个 Bundle = **一个普通的 DLL 文件 + 缝在文件尾部的 zip 数据段**：
 
 ```
-GreeterProvider.dll
+VehicleSpeedEcu.dll
 ┌────────────────────────────┐
 │  正常的 PE 格式 DLL          │  ← Windows 加载器看到的就是普通 DLL
 │  （代码段、数据段、导出表…）  │
@@ -59,7 +59,7 @@ Windows 完全不知道 zip 段的存在；框架读它用的是自带的小型 
 
 ### 1.2 install：只登记，不加载
 
-`ctx.InstallBundles("GreeterProvider.dll")` 做的事：
+`ctx.InstallBundles("VehicleSpeedEcu.dll")` 做的事：
 
 ```
 InstallBundles(path)
@@ -97,7 +97,7 @@ Start0()
    │     ——所以符号名不能含点号，否则拼不出合法的 C 函数名
    │
    ├─ ④ 调用它 → new 出你的 Activator → 调 Activator::Start(context)
-   │     （你的 GreeterProvider 在这里 RegisterService）
+   │     （你的 VehicleSpeedEcu 在这里 RegisterService）
    │
    └─ ⑤ 状态 = ACTIVE，广播 BUNDLE_STARTED 事件
 ```
@@ -162,9 +162,9 @@ Uninstall() → 从 BundleRegistry（表①）除名 → 状态 = UNINSTALLED
 ┌──────────────┬─────────────────┬──────────────────────┬───────────────┐
 │ 接口          │ 服务对象          │ 属性                  │ 来源 Bundle    │
 ├──────────────┼─────────────────┼──────────────────────┼───────────────┤
-│ IGreeter     │ GreeterV1 实例   │ version=1, ranking=1 │ provider      │
-│ IGreeter     │ GreeterV2 实例   │ version=2, ranking=10│ provider_v2   │ ← 并存！
-│ IGreeter     │ (DS 工厂)        │ version=3, ranking=2 │ greeter_ds    │
+│ IVehicleSpeedService     │ 车速服务实例   │ version=1, ranking=1 │ provider      │
+│ IVehicleSpeedService     │ 空调V2固件实例   │ version=2, ranking=10│ provider_v2   │ ← 并存！
+│ IVehicleSpeedService     │ (DS 工厂)        │ version=3, ranking=2 │ DsHealthMonitor    │
 │ ConfigAdmin  │ CM 实现实例      │ （无）                │ compendium    │
 └──────────────┴─────────────────┴──────────────────────┴───────────────┘
 ```
@@ -176,11 +176,11 @@ Uninstall() → 从 BundleRegistry（表①）除名 → 状态 = UNINSTALLED
 ```
 提供方                              注册表                        消费方
 ────────                           ──────                       ──────
-RegisterService<IGreeter>(obj, 属性)
+RegisterService<IVehicleSpeedService>(obj, 属性)
         │                            │
         ▼                            │
   写入条目 ──────────────────────────►│
-        │                            │◄────────── GetServiceReference<IGreeter>()
+        │                            │◄────────── GetServiceReference<IVehicleSpeedService>()
         │                            │            （自动选 ranking 最高者）
         │                            │◄────────── GetServiceReferences("...ldap...")
         │                            │            （按属性过滤，点名任选）
@@ -189,7 +189,7 @@ RegisterService<IGreeter>(obj, 属性)
 ```
 
 - **选优规则**：ranking（int）高者优先；平手时 service.id 小者（先注册的）优先。
-- **LDAP 过滤**：`(version=1)`、`(&(version>=1)(!(service.ranking=10)))`——
+- **LDAP 过滤**：`(version=1)`、`(&(domain=chassis)(!(service.ranking=10)))`——
   在属性上做的迷你查询语言（`LDAPFilter`）。
 - **ranking 只是"默认推荐"**：谁都可以用 LDAP 点名低 ranking 的实现，
   这正是"老代码钉住 V1，新代码自动用 V2"能并存的原因。
@@ -206,7 +206,7 @@ tracker->Open()
    ├─ GetInitialReferences() —— 补齐"我来之前就在场"的服务
    │
    └─ 对每个匹配服务调 customizer->AddingService(ref)（TrackedService.hpp:143）
-        → 你的 GreeterTracker::AddingService —— 取对象、缓存、打印"服务上线"
+        → 你的 VehicleTracker::AddingService —— 取对象、缓存、打印"服务上线"
 
 之后任意时刻：tracker->GetService() = 当前缓存里 ranking 最高者
 服务消失时：RemovedService 回调 → 从缓存剔除
@@ -232,7 +232,7 @@ tracker->Open()
 ServiceRegistry  ── SERVICE_REGISTERED ─┐
 BundlePrivate    ── BUNDLE_STARTING ────┤
 BundlePrivate    ── BUNDLE_STOPPED ─────┼──► ServiceListeners ──► EventSpy 的 3 个 lambda
-Framework        ── FRAMEWORK_STARTED ──┤    （按订阅时的过滤     ──► GreeterTracker 内部监听器
+Framework        ── FRAMEWORK_STARTED ──┤    （按订阅时的过滤     ──► VehicleTracker 内部监听器
 BundlePrivate    ── BUNDLE_UNINSTALLED ─┘     条件逐个同步调用）     ──► host 的监听
                                             ──► ……
 ```
@@ -244,8 +244,8 @@ BundlePrivate    ── BUNDLE_UNINSTALLED ─┘     条件逐个同步调用�
 `Stop()` 返回时所有监听者都已经收到通知。
 
 这就是为什么 demo 的日志顺序永远整齐：
-`[事件] 停止中 → [GreeterProvider] Stop → 服务注销中 → [事件] 已停止`。
-（例外是 CM/DS 这种自己带线程池的 compendium——ConfiguredGreeter 的 `Updated`
+`[事件] 停止中 → [VehicleSpeedEcu] Stop → 服务注销中 → [事件] 已停止`。
+（例外是 CM/DS 这种自己带线程池的 compendium——ClimateEcu 的 `Updated`
 发生在 CM 线程上，所以源码里加了锁。）
 
 ### 3.3 订阅与退订
@@ -315,7 +315,7 @@ demo 里启动时刷出的 `[15:31:45] [...] LogService.log_service (debug): ...
 
 ## 五、全部串起来：一次 `stop` 的完整解剖
 
-把四大机制放进同一个动作里。在 demo 里输入 `stop demo_greeter_provider`，
+把四大机制放进同一个动作里。在 demo 里输入 `stop VehicleSpeedEcu`，
 框架内部实际发生的完整序列（每行都对应你能在日志里看到的一行）：
 
 ```
@@ -328,12 +328,12 @@ BundlePrivate::Stop0()                          ← ① 热插拔/生命周期
   │     └─► EventSpy 打印「[事件·Bundle] 停止中」
   │
   ▼ Stop1()
-  ├─► GreeterProviderActivator::Stop()
+  ├─► VehicleSpeedEcuActivator::Stop()
   │     └─► m_registration.Unregister()
   │           └─► ServiceRegistry 删条目        ← ② 动态模块语义
   │                 └─► ServiceChanged(SERVICE_UNREGISTERING)
   │                       ├─► EventSpy 打印「[事件·Service] 服务注销中」
-  │                       └─► GreeterTracker::RemovedService → 打印「服务下线」
+  │                       └─► VehicleTracker::RemovedService → 打印「服务下线」
   │     （此间框架内部日志也在输出）              ← ④ 日志：LogSink/LogService
   │
   ▼ Stop2()

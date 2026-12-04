@@ -1,7 +1,6 @@
 #include "Commands.h"
 
 #include "Console.h"
-#include "IGreeter.h"
 #include "Platform.h"
 #include "xlog.h"
 
@@ -63,31 +62,6 @@ public:
                 << "  ranking=" << PropToString(ref.GetProperty(cppmicroservices::Constants::SERVICE_RANKING))
                 << "  来自: " << ref.GetBundle().GetSymbolicName() << "\n";
     }
-  }
-private:
-  cppmicroservices::BundleContext m_ctx;
-};
-
-// ---------------------------------------------------------------------------
-// greet <名字>：调用当前最优（ranking 最高）的 IGreeter 实现
-// ---------------------------------------------------------------------------
-class GreetCommand : public ICommand
-{
-public:
-  explicit GreetCommand(cppmicroservices::BundleContext ctx) : m_ctx(ctx) {}
-  void Execute(std::string const& args) override
-  {
-    std::string const name = args.empty() ? "世界" : args;
-    // GetServiceReference<T>() 返回"最优"服务：ranking 最高，其次 service.id 最小。
-    auto ref = m_ctx.GetServiceReference<IGreeter>();
-    if (!ref) {
-      std::cout << "未找到问候服务（IGreeter）——服务提供方可能已停止或卸载。\n";
-      return;
-    }
-    // GetService 返回 shared_ptr，生命周期由引用计数管理，用完无需手动归还。
-    auto greeter = m_ctx.GetService(ref);
-    if (greeter)
-      std::cout << "[greet] " << greeter->Greet(name) << "\n";
   }
 private:
   cppmicroservices::BundleContext m_ctx;
@@ -306,8 +280,6 @@ void RegisterBuiltinCommands(cppmicroservices::BundleContext ctx)
            "list", "list —— 列出所有 Bundle（ID/符号名/生命周期状态/文件位置）");
   Register(ctx, std::make_shared<ServicesCommand>(ctx),
            "services", "services —— 列出服务注册表（接口/属性/来源 Bundle）");
-  Register(ctx, std::make_shared<GreetCommand>(ctx),
-           "greet", "greet <名字> —— 调用当前最优（ranking 最高）的 IGreeter 实现");
   Register(ctx, std::make_shared<InstallCommand>(ctx),
            "install", "install <文件名> —— 安装并启动插件（自动在 plugins/、available/ 下找）");
   // 同一个类、三个实例、三条命令名 —— 服务注册表对此毫无障碍

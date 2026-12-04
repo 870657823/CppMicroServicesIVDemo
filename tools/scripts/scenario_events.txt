@@ -1,5 +1,5 @@
-stop GreeterProvider
-start GreeterProvider
-uninstall GreeterProvider
-install GreeterProvider.dll
+stop VehicleSpeedEcu
+start VehicleSpeedEcu
+uninstall VehicleSpeedEcu
+install VehicleSpeedEcu.dll
 quit

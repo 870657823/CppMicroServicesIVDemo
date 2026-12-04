@@ -14,16 +14,14 @@
 
 | # | 插件（Bundle） | 演示的框架能力 | 关键 API | 源码 |
 |---|---------------|---------------|----------|------|
-| ① | GreeterProvider | **服务注册** + 服务属性 | `BundleContext::RegisterService<T>`、`ServiceProperties` | `bundles/GreeterProvider/Activator.cpp` |
-| ② | GreeterProviderV2 | **热升级**：版本并存 + ranking 切换 | `Constants::SERVICE_RANKING` | `bundles/GreeterProviderV2/Activator.cpp` |
-| ③ | GreeterClient | **服务查找 / LDAP 过滤 / ServiceTracker** | `GetServiceReference<T>`、`GetServiceReferences<T>(filter)`、`ServiceTracker<T>` | `bundles/GreeterClient/` |
-| ④ | EventSpy | **事件监听**（三类事件） | `AddBundleListener`、`AddServiceListener`、`AddFrameworkListener` | `bundles/EventSpy/Activator.cpp` |
-| ⑤ | ResourceDemo | **Bundle 内嵌资源** | `Bundle::GetResource`、`BundleResourceStream` | `bundles/ResourceDemo/Activator.cpp` |
-| ⑥ | ConfiguredGreeter | **配置管理**（CM） | `cm::ManagedService::Updated`、`cm::ConfigurationAdmin::GetConfiguration` | `bundles/ConfiguredGreeter/Activator.cpp` |
-| ⑦ | DSGreeter | **声明式服务**（DS/SCR） | manifest 的 `"scr"` 声明、SCRCodeGen 胶水代码 | `bundles/DSGreeter/` |
-| ⑧ | ExtraCommands | **白板模式**：命令也是服务，跨 DLL 热插拔命令 | `ICommand` 接口 + `command.name` 属性 + LDAP 点名 | `bundles/ExtraCommands/`、`host/CommandCenter.cpp` |
-| ⑨ | XLogService + xlog | **自定义 LogService**（spdlog 替代框架自带实现） | `logservice::LogService` 接口实现、服务路由 | `bundles/XLogService/`、`xlog/` |
+| ① | EventSpy | **事件监听**（三类事件） | `AddBundleListener`、`AddServiceListener`、`AddFrameworkListener` | `bundles/EventSpy/Activator.cpp` |
+| ② | ResourceDemo | **Bundle 内嵌资源** | `Bundle::GetResource`、`BundleResourceStream` | `bundles/ResourceDemo/Activator.cpp` |
+| ③ | ExtraCommands | **白板模式**：命令也是服务，跨 DLL 热插拔命令 | `ICommand` 接口 + `command.name` 属性 + LDAP 点名 | `bundles/ExtraCommands/`、`host/CommandCenter.cpp` |
+| ④ | XLogService + xlog | **自定义 LogService**（spdlog 替代框架自带实现） | `logservice::LogService` 接口实现、服务路由 | `bundles/XLogService/`、`xlog/` |
 | — | host | **框架生命周期 + 动态模块语义** | `FrameworkFactory::NewFramework`、`InstallBundles`、`Start/Stop/Uninstall` | `host/main.cpp` |
+
+> 服务注册/查找/ServiceTracker/热升级/配置管理/声明式服务 这些核心能力，
+> 由**工业篇的车载 ECU** 演示（见第 10 节）——greet 教学篇已移除，被更真实的场景替代。
 
 此外还有两条"隐藏"知识点：
 
@@ -38,20 +36,21 @@
 ```
 CppMicroServicesDemo/
 ├── CMakeLists.txt            # 顶层工程；含 add_demo_bundle() 构建辅助函数
-├── common/                   # 共享接口：IGreeter.h（服务）、ICommand.h（白板命令）
+├── common/                   # 共享接口：IVehicleServices.h（车载）、ICommand.h（白板命令）
 ├── host/                     # 交互式宿主（本身不是 Bundle，持有 Framework）
 │   └── Platform*.cpp         # 平台实现按规范§14 拆分（CMake 选择编译）
 ├── bundles/
-│   ├── GreeterProvider/      # plugins/     —— 启动时自动安装+启动
-│   ├── GreeterClient/        # plugins/
-│   ├── EventSpy/             # plugins/
-│   ├── ResourceDemo/         # plugins/
-│   ├── GreeterProviderV2/    # available/   —— "待安装区"，运行中手动 install
-│   ├── ConfiguredGreeter/    # available/
-│   ├── DSGreeter/            # available/
-│   ├── ExtraCommands/        # available/   —— 白板模式：热插进 DLL 即新增 echo/greetall 命令
+│   ├── EventSpy/             # plugins/     —— 启动时自动装载：三类事件监听
+│   ├── ResourceDemo/         # plugins/     —— Bundle 内嵌资源读取
 │   ├── XLogService/          # plugins/     —— xlog 版 LogService（替代框架自带日志实现）
-│   └── NoPropsGreeter/       # available/   —— 回归测试专用（无属性服务）
+│   ├── ExtraCommands/        # available/   —— 白板模式：热插进 DLL 即新增 echo 命令
+│   ├── VehicleSpeedEcu/      # plugins/     —— 工业篇：车速 ECU（IVehicleSpeedService）
+│   ├── DoorLockEcu/          # plugins/     —— 工业篇：门锁 ECU（故障注入主角）
+│   ├── CentralGateway/       # plugins/     —— 工业篇：中央网关（消费方+车辆命令+节点管理）
+│   ├── ClimateEcu/           # available/   —— 工业篇：空调固件 v1.0（OTA 被升级对象+CM 配置）
+│   ├── ClimateEcuV2/         # available/   —— 工业篇：空调固件 v2.0（OTA 升级包，ranking 接管）
+│   ├── OtaUpdater/           # available/   —— 工业篇：OTA 服务（ota climate 命令）
+│   └── DsHealthMonitor/      # available/   —— 工业篇：健康监测（DS 声明式组件）
 ├── xlog/                     # 统一日志库（spdlog 封装 DLL，host 与 XLogService 共用）
 ├── tools/scripts/            # 场景脚本（stdin 驱动 host）+ run_all.sh 回归（规范§16 目录约定）
 ├── docs/                     # 文档（原理图解、C++ 规范）
@@ -65,9 +64,9 @@ CppMicroServicesDemo/
 > 如果它们也被自动装载，实验的前提就不成立了。
 
 > **命令中心（白板模式）**：host 不认识任何具体命令。所有命令——包括内建的
-> `list`/`greet`/`install`——都是服务注册表里的 `ICommand` 服务
+> `list`/`install`/`dashboard`——都是服务注册表里的 `ICommand` 服务
 > （带 `command.name`/`command.usage` 属性）。`help` 是动态枚举注册表生成的，
-> 所以 `install ExtraCommands.dll` 之后帮助里立刻多两条命令。
+> 所以 `install ExtraCommands.dll` 之后帮助里立刻多出 echo 命令。
 
 ## 3. 构建
 
@@ -95,7 +94,7 @@ cmake --build build --config Debug
 ```
 
 产物在 `build/bin/Debug/`：`host.exe` + 框架 DLL（构建时自动拷贝）+ `plugins/` + `available/`。
-生成的是 VS2022 解决方案 `demo/build/CmsDemo.sln`，可在 VS 里打开开发调试。
+生成的是 VS2022 解决方案 `build/CppMicroServicesDemo.sln`，可在 VS 里打开开发调试。
 
 ## 4. 快速上手
 
@@ -104,7 +103,7 @@ cd build/bin/Debug
 ./host.exe
 ```
 
-启动时会看到：框架启动 → 装载 compendium 运行时 Bundle（`configuration_admin`、`declarative_services`、`log_service`）→ 自动安装并启动 `plugins/` 下的 4 个演示插件，每个都打印 INSTALLED→ACTIVE 状态迁移。
+启动时会看到：框架启动 → 装载 compendium 运行时 Bundle（`configuration_admin`、`declarative_services`）→ 自动安装并启动 `plugins/` 下的 6 个基线插件（EventSpy、ResourceDemo、XLogService 与车载基线 ECU），每个都打印 INSTALLED→ACTIVE 状态迁移。
 
 **命令参考**（随时输入 `help`）：
 
@@ -112,49 +111,29 @@ cd build/bin/Debug
 | ------------------------------------ | --------------------------------------- |
 | `list`                               | 列出所有 Bundle：ID、符号名、**生命周期状态**、文件位置      |
 | `services`                           | 列出服务注册表：接口、service.id、ranking、来源 Bundle |
-| `greet <名字>`                         | 调用当前最优（ranking 最高）的 IGreeter 实现         |
 | `install <文件名>`                      | 安装并启动插件（自动在 plugins/、available/ 下找）     |
 | `start / stop / uninstall <id\|符号名>` | 生命周期操作（**推荐用符号名**，ID 会随插件增删漂移）          |
-| `config set <键> <值>`                 | 通过 ConfigurationAdmin 推送配置（运行时生效）       |
+| `config set <pid> <键> <值>`           | 通过 ConfigurationAdmin 向指定 pid 推送配置（运行时生效） |
+| `dashboard / speed / lock / unlock / temp` | 车辆命令（由 CentralGateway 插件注册，见第 10 节）      |
 | `quit`                               | 停止框架并退出（观察所有 Bundle 的 Stop 回调）          |
 
 ## 5. 热插拔实验（场景脚本可直接重放）
 
-每个实验对应 `tools/scripts/` 下的一个脚本，可以`./host.exe < tools/scripts/scenario_a.txt` 重放，
+每个实验对应 `tools/scripts/` 下的一个脚本，可以`./host.exe < tools/scripts/<脚本名>` 重放，
 也可以照着脚本手动敲。脚本里每行一条命令。
 
-### 场景 A：服务的出现与消失（`scenario_a.txt`）
+### 场景：事件风暴（`scenario_events.txt`）
 
-```
-greet 世界                        → [greet] 你好，世界！（来自 GreeterProvider V1）
-stop GreeterProvider        → Activator::Stop 日志 + [事件] 停止中/已停止 + [GreeterClient] 服务下线
-greet 世界                        → 未找到问候服务（IGreeter）——优雅降级
-start GreeterProvider       → Activator::Start + 服务上线
-greet 世界                        → 问候恢复
-uninstall GreeterProvider   → 服务再次消失
-install GreeterProvider.dll       → 一条命令看全 INSTALLED→RESOLVED→STARTING→ACTIVE
-greet 世界                        → 问候再次恢复
-```
+对 VehicleSpeedEcu 做 stop/start/uninstall/install 四连操作，
+观察 EventSpy 打印的完整事件序列（`停止中→已停止→服务注销中→已卸载→已安装→已解析→启动中→已启动→服务已注册`）——
+这是理解框架内部行为最好的"慢动作回放"，也是"Bundle 停了服务就全部下线"的直接证据。
 
-**看点**：消费方（GreeterClient 的 ServiceTracker）不需要任何轮询，
-服务上下线时回调自动触发；`greet` 对"服务不存在"做了降级处理——这就是动态模块语义。
+### 场景：白板命令（`scenario_commands.txt`）
 
-### 场景 B：热升级（`scenario_b.txt`）⭐ 核心演示
+运行中 `install ExtraCommands.dll`，`help` 立刻多出 `echo` 命令（host 未重新编译、未重启）；
+`uninstall` 后命令立即消失。host 的命令中心只认 `ICommand` 服务接口（白板模式）。
 
-```
-greet 世界                        → V1 问候
-install GreeterProviderV2.dll     → 运行中装入 V2（version=2, ranking=10）
-greet 世界                        → 自动切换为 V2 问候（进程没有重启！）
-uninstall GreeterProvider   → 卸掉 V1
-greet 世界                        → 仍是 V2
-uninstall GreeterProviderV2 / install GreeterProvider.dll → 回到 V1
-```
-
-**看点**：两个版本的实现**并存**在服务注册表里，消费方按 `service.ranking`
-自动选择最优者。装上 V2 的瞬间，全进程的服务消费者一起"升级"。
-这就是 OSGi 式热升级的标准姿势：**版本并存 + 优先级切换**，而不是替换文件。
-
-### 场景 C：替换 DLL 文件的"原始 update"——⚠ Windows 上不可行（概念演示）
+### 场景：替换 DLL 文件的"原始 update"——⚠ Windows 上不可行（概念演示）
 
 经典的热更新步骤是：`stop` → `uninstall` → 用新编译的 DLL 覆盖原文件 → `install` → `start`。
 
@@ -163,39 +142,18 @@ uninstall GreeterProviderV2 / install GreeterProvider.dll → 回到 V1
 一直被进程占用到退出，文件无法覆盖（框架 3.8 也没有 OSGi 的 `Bundle::Update()` API）。
 Linux 下 `.so` 文件可以"先替换、新进程生效"，该步骤在 Linux 上可行。
 
-**Windows 上的生产做法就是场景 B**：新旧版本是不同的文件、不同的 Bundle，
-靠 ranking 切换，旧版下线即完成升级。
+**Windows 上的生产做法就是"版本并存 + ranking 切换"**（OTA 场景同款机制，
+见第 10 节）：新旧版本是不同的文件、不同的 Bundle，靠 ranking 切换，旧版下线即完成升级。
 
-### 场景 D：配置热更新（`scenario_d.txt`）
+### 工业场景（故障降级 / OTA 升级 / 云端配置下发）
 
-```
-greet 世界                        → V1 问候
-install ConfiguredGreeter.dll     → 装上"可配置问候"（ranking=5）
-greet 世界                        → [可配置] 你好，世界！（默认配置）
-config set greeting 晚上好         → ConfigurationAdmin 推送 → ManagedService::Updated 回调
-greet 世界                        → [可配置] 晚上好，世界！
-```
-
-**看点**：配置由 CM（ConfigurationAdmin）异步推送——注意日志里 `Updated`
-发生在 **CM 线程池的线程**上（所以组件内部状态要加锁，见源码注释）。
-改配置不需要重启、重装、重新编译。
-
-### 附加：事件风暴（`scenario_events.txt`）与声明式服务（`scenario_ds.txt`）
-
-- `scenario_events.txt`：对一个 Bundle 做 stop/start/uninstall/install，
-  观察 EventSpy 打印的完整事件序列（`停止中→已停止→服务注销中→已卸载→已安装→已解析→启动中→已启动→服务已注册`）——
-  这是理解框架内部行为最好的"慢动作回放"。
-- `scenario_ds.txt`：装入 DSGreeter 后观察：
-  - SCR（`declarative_services` Bundle）解析 manifest 里的 `"scr"` 声明，**组件注册的是 ServiceFactory**（服务列表里接口显示 `org.cppmicroservices.factory,demo::IGreeter`），**第一次被使用时才真正实例化**（延迟激活）；
-  - `stop DSGreeter` 后组件被 SCR 销毁、服务消失——全程没有 Activator 代码。
-- `scenario_commands.txt`：白板模式——运行中 `install ExtraCommands.dll`，
-  `help` 立刻多出 `echo`/`greetall` 两条命令（host 未重新编译、未重启）；
-  `uninstall` 后命令立即消失。host 的命令中心只认 `ICommand` 服务接口。
+见第 10 节（车载 SOA）与 `docs/车载SOA操作手册.md`——
+`scenario_vehicle*.txt` 三个脚本覆盖服务发现降级、热升级、配置管理三大核心能力。
 
 ### 一键回归
 
 ```bash
-bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），输出 PASS/FAIL 汇总
+bash tools/scripts/run_all.sh     # 9 项断言（含日志文件内容），输出 PASS/FAIL 汇总
 ```
 
 ## 5.5 日志系统 xlog（spdlog 封装）
@@ -242,14 +200,14 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 
 1. **Bundle 符号名不能含点**：`CPPMICROSERVICES_EXPORT_BUNDLE_ACTIVATOR` 会把
    `US_BUNDLE_NAME` 拼进 C 函数名，所以符号名必须是合法 C 标识符
-   （本项目用 `GreeterProvider` 风格，与框架自带的 `log_service` 一致）。
+   （本项目用与 DLL 同名的风格如 `VehicleSpeedEcu`）。
 2. **`service.ranking` 必须是 int**：写成字符串会导致按 ranking 选服务失效。
 3. **空 `Any` 不能调 `ToString()`**：服务没有某属性时 `GetProperty` 返回空 Any，
-   直接 `ToString()` 抛异常（本项目的 `services` 命令曾因此崩溃，修复见 `PropToString`）。
+   直接 `ToString()` 抛异常（本项目的 `services` 命令与 tracker 曾因此崩溃，修复见 `PropToString`）。
 4. **CM 接口在 `cppmicroservices::service::cm` 命名空间**（3.8 现状），
    CMake 侧用 `find_package(CppMicroServices COMPONENTS Framework usAsyncWorkService ConfigurationAdmin ServiceComponent)` 引入。
 5. **DS 组件需要胶水代码**：没有 Activator 的 Bundle 靠 `SCRCodeGen`
-   （构建时从 manifest.json 生成）反射实例化组件，见 `bundles/DSGreeter/CMakeLists.txt`。
+   （构建时从 manifest.json 生成）反射实例化组件，见 `bundles/DsHealthMonitor/CMakeLists.txt`。
 6. **`InstallBundles` 只安装不启动**：安装（INSTALLED）与激活（ACTIVE）是两个独立阶段，
    host 的 `install` 命令是"安装 + 启动"两步，日志里能清楚看到两段迁移。
 7. **监听器只能看到注册之后的事件**：EventSpy 看不到它自己启动前的事件。
@@ -259,7 +217,7 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 本机框架是 **Debug** 构建，DLL 内嵌的 pdb 路径指向
 `thirdparty/CppMicroServices/build/bin/Debug/`，源码就在 `thirdparty/CppMicroServices/`：
 
-1. VS2022 打开 `demo/build/CmsDemo.sln`；
+1. VS2022 打开 `build/CppMicroServicesDemo.sln`；
 2. 把 **host** 设为启动项目，在 `host/main.cpp` 的 `ctx.InstallBundles(path)` 上按 F9 下断点；
 3. F5 启动，命中断点后按 **F11** 即可进入 `framework/src/bundle/BundleContext.cpp` 内部实现。
    （亦可直接打开 `thirdparty/CppMicroServices/build/CppMicroServices.sln` 浏览框架工程。）
@@ -272,16 +230,16 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 
 | 能力                               | 在哪演示                                                         |
 | -------------------------------- | ------------------------------------------------------------ |
-| 动态安装/启动/停止/卸载（热插拔）               | host 命令 + 场景 A                                               |
-| Bundle 状态机、Activator 回调          | `list` + 场景 A/events                                         |
-| 服务注册/查找/属性/LDAP 过滤               | GreeterProvider / GreeterClient                              |
-| ServiceTracker（服务追踪）             | GreeterClient                                                |
-| 热升级（版本并存 + ranking）              | 场景 B                                                         |
+| 动态安装/启动/停止/卸载（热插拔）               | host 命令 + scenario_events                                  |
+| Bundle 状态机、Activator 回调          | `list` + scenario_events                                     |
+| 服务注册/查找/属性/LDAP 过滤               | VehicleSpeedEcu / CentralGateway（domain 属性可供 LDAP 过滤）    |
+| ServiceTracker（服务追踪）             | CentralGateway 的 VehicleTracker                              |
+| 热升级（版本并存 + ranking）              | OTA 场景（ClimateEcu → ClimateEcuV2，见第 10 节）                |
 | Bundle/Service/Framework 事件      | EventSpy                                                     |
 | Bundle 内嵌资源                      | ResourceDemo                                                 |
-| Configuration Admin（配置热更新）       | ConfiguredGreeter + 场景 D                                     |
-| Declarative Services（声明式组件、延迟激活） | DSGreeter                                                    |
-| LogService（框架日志）                 | host 启动时的 `log_service` + `NewFramework(config, &std::cout)` |
+| Configuration Admin（配置下发）       | ClimateEcu/V2 + scenario_vehicle_config                      |
+| Declarative Services（声明式组件、延迟激活） | DsHealthMonitor                                              |
+| LogService（框架日志）                 | XLogService（xlog 实现） + `NewFramework(config, ostream)`      |
 
 未纳入演示的次要能力（可自行探索）：`ServiceFactory`/`PrototypeServiceFactory`（服务工厂作用域）、
 `ServiceObjects`、`BundleTracker`、`BundleFindHook` 等钩子、静态 Bundle（`BUILD_SHARED_LIBS=OFF`）。
@@ -298,8 +256,8 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 | §16 目录组织 | 源码（host/bundles/xlog/common）、工具脚本（tools/scripts）、文档（docs）、第三方（thirdparty）、构建产物（build，不入库）分目录 |
 | §6 值/对象语义 | `xlog::LogLine` 移动专属（禁拷贝）；服务对象一律 `std::shared_ptr` |
 | §1 隐藏类 | 各 `.cpp` 内部辅助类/函数全部放匿名命名空间（Commands.cpp、EventSpy 等） |
-| §12 回调纪律 | CM 回调线程与调用线程不同——ConfiguredGreeter 用 mutex 保护（源码注释标明） |
-| §3 最小暴露 | `ICommand`/`IGreeter` 只有一个纯虚方法；host 只暴露 `RegisterBuiltinCommands` 等少数函数 |
+| §12 回调纪律 | CM 回调线程与调用线程不同——ClimateEcu 用 mutex 保护（源码注释标明） |
+| §3 最小暴露 | `ICommand` 只有一个纯虚方法，车辆接口各两三个；host 只暴露 `RegisterBuiltinCommands` 等少数函数 |
 | §19 日志 | xlog 完整实现全部 14 条（见 5.5 节对照表） |
 
 ## 10. 工业篇：车载 SOA 中间件（方案 B）
@@ -366,7 +324,7 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 - **Q: 服务方法运行在谁的线程？**
   A: **调用方的线程**——GetService 返回的是对象本体的 shared_ptr，调用就是普通虚函数调用，框架不做线程切换（CM/DS 的异步通知除外，它们自带线程池）。
 - **Q: 只能被动接受 ranking 最高的服务吗？**
-  A: 不是。`GetServiceReferences<T>()` 拿全部自己挑；LDAP 过滤可精确点名（如 `"(version=1)"`）；Tracker 也可带过滤器。ranking 只决定"不表态时的默认选择"。
+  A: 不是。`GetServiceReferences<T>()` 拿全部自己挑；LDAP 过滤可精确点名（如按 `domain` 属性选某域 ECU）；Tracker 也可带过滤器。ranking 只决定"不表态时的默认选择"。
 - **Q: RegisterService 时框架做了什么？**
   A: 模板把接口名打包成 InterfaceMap → 合并自动属性（objectclass/service.id/service.scope）→ 写入四张表（全量/顺序/Bundle归账/接口索引）→ 同步广播 SERVICE_REGISTERED 事件 → 返回注销句柄 ServiceRegistrationU。（ServiceRegistry.cpp:98）
 - **Q: BundleContext 被拷贝后，操作落到哪里？**
@@ -376,7 +334,7 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 
 - **Q: ServiceTracker 和裸事件监听（EventSpy）什么区别？**
   A: 监听回答"发生了什么"（旁观）；Tracker 回答"我现在能用谁"（监听+缓存+初始补齐+引用计数+ranking 选优）。Tracker 内部就是用监听器实现的。
-- **Q: GreeterTracker::AddingService 在哪被调用？**
+- **Q: VehicleTracker::AddingService 在哪被调用？**
   A: 框架服务注册表广播时：RegisterService → ServiceRegistry::ServiceChanged → tracker 内部监听器 → TrackedService → AddingService（Open 时也会为已在场的服务补调一遍）。
 - **Q: XLOG_* 宏和 Bundle 有关系吗？**
   A: 没有。xlog 是普通共享库，前提只有两条：链接 xlog.dll + 有人调过 Init。XLogService 只是把框架日志接进 xlog 的桥，不是宏的依赖。
@@ -392,7 +350,7 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
 - **Q: 和 Qt 插件系统（QPluginLoader）的区别？**
   A: Qt 是"宿主留插座"的星型扩展（无注册表/无状态机/无事件），CppMicroServices 是"服务注册表中介"的网状架构（生命周期+服务发现+事件+热插拔）。
 - **Q: service.pid 是哪里定义的？**
-  A: 属性名是框架/OSGi 标准常量（`Constants::SERVICE_PID` = "service.pid"）；属性值由注册方自己写进 ServiceProperties（本项目：`demo.climate`、`demo.configuredgreeter`）。它是 ManagedService 的"配置收件地址"，与 Bundle 名、接口名无关。
+  A: 属性名是框架/OSGi 标准常量（`Constants::SERVICE_PID` = "service.pid"）；属性值由注册方自己写进 ServiceProperties（本项目：`demo.climate`）。它是 ManagedService 的"配置收件地址"，与 Bundle 名、接口名无关。
 - **Q: service.pid 和 service.id 是一回事吗？**
   A: 不是。service.id 是框架给**每个**服务自动分配的递增序号（排序用）；service.pid 是**你主动写**的属性，只有想被 CM 配置的服务（ManagedService/DS 组件）才需要——不写能注册但收不到配置，普通服务写了也没人看。
 - **Q: ConfigurationAdmin 怎么按 pid 找到 ManagedService？**

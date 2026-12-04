@@ -1,6 +1,0 @@
-greet 世界
-install ConfiguredGreeter.dll
-greet 世界
-config set demo.configuredgreeter greeting 晚上好
-greet 世界
-quit

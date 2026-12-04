@@ -1,9 +1,0 @@
-greet 世界
-stop GreeterProvider
-greet 世界
-start GreeterProvider
-greet 世界
-uninstall GreeterProvider
-install GreeterProvider.dll
-greet 世界
-quit

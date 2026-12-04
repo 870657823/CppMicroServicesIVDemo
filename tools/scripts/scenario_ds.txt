@@ -1,6 +1,0 @@
-install DSGreeter.dll
-services
-greet 世界
-stop DSGreeter
-greet 世界
-quit
