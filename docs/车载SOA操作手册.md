@@ -177,5 +177,6 @@ bash tools/scripts/run_all.sh     # 13 项断言，全 PASS 为正常
 
 - **`temp` 提示"空调 ECU 离线"**：ClimateEcu 在 available/ 区，先 `install ClimateEcu.dll`。
 - **`ota climate` 提示升级包不存在**：确认构建过 ClimateEcuV2（`available\ClimateEcuV2.dll` 存在）。
-- **config 配置没生效**：`config` 命令需要完整 PID（`demo.climate`），用 `services` 查看各 ManagedService 的 service.pid。
+- **config 配置没生效**：三种典型原因——①pid 拼错（如漏 `demo.` 前缀，或把 Bundle 名当 pid）：CM 对不存在的 pid 会静默创建空配置，无人接收（现在 config 命令会对这种情况打印警告）；②目标 ECU 没注册 ManagedService（配置体系够不着它）；③dashboard 显示的是 ranking 最高的服务，配置可能改到了低 ranking 的实现上。排查顺序：`services` 查 pid → 看警告 → 确认 dashboard 显示的是哪个实现。
+- **OTA 后配置不继承**：V1/V2 已共用同一 service.pid（demo.climate），V2 激活时 CM 会把当前配置重放给它，升级后设定不丢。
 - **日志文件里没有新内容**：`loglevel` 查看当前级别（可能被调成了 error 以上），`loglevel debug` 恢复。

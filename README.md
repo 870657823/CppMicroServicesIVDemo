@@ -391,5 +391,7 @@ bash tools/scripts/run_all.sh     # 10 项断言（含日志文件内容），�
   A: CMake 源清单只列了 .cpp。头文件/manifest.json 已补列进目标源清单（不编译，只为 IDE 可见）。
 - **Q: 和 Qt 插件系统（QPluginLoader）的区别？**
   A: Qt 是"宿主留插座"的星型扩展（无注册表/无状态机/无事件），CppMicroServices 是"服务注册表中介"的网状架构（生命周期+服务发现+事件+热插拔）。
+- **Q: config set 为什么"没效果"？**
+  A: 三种常见原因：pid 拼错（CM 对未知 pid 静默创建空配置——config 命令现会警告）、目标方没注册 ManagedService、dashboard/消费方显示的是另一个 ranking 更高的实现。pid 是 `service.pid` 属性，不是 Bundle 名。
 - **Q: BundleResource 只能读文本吗？**
   A: 不是，是字节流。manifest.json 本身就是用同一机制嵌进 DLL 的；任何文件都可嵌入。

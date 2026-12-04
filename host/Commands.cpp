@@ -8,6 +8,7 @@
 #include "cppmicroservices/AnyMap.h"
 #include "cppmicroservices/Constants.h"
 #include "cppmicroservices/cm/ConfigurationAdmin.hpp"
+#include "cppmicroservices/cm/ManagedService.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -187,6 +188,15 @@ public:
               << "（等待 CM 异步推送给 ManagedService...）\n";
     // Update 返回 future：等推送完成再继续，保证后续命令看到的是新配置
     configuration->Update(props).wait();
+
+    // CM 的 GetConfiguration 对不存在的 pid 会静默创建配置——无人接收时给个警告，
+    // 否则 pid 拼错（少了 demo. 前缀、或把 Bundle 名当 pid）完全无感。
+    auto listeners = m_ctx.GetServiceReferences<cm::ManagedService>(
+      "(" + std::string(cppmicroservices::Constants::SERVICE_PID) + "=" + pid + ")");
+    if (listeners.empty()) {
+      std::cout << "[警告] 没有 pid=" << pid << " 的 ManagedService 在场："
+                << "配置已存储但无人接收（检查 pid 拼写，pid 是 service.pid 属性，不是 Bundle 名）\n";
+    }
   }
 private:
   cppmicroservices::BundleContext m_ctx;

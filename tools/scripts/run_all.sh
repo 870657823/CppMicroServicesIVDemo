@@ -47,6 +47,7 @@ run_case scenario_commands scenario_commands.txt "未知命令: echo" "echo·来
 run_case scenario_vehicle scenario_vehicle.txt "车速 ECU  : 在线" "80.0 km/h" "离线（降级运行）" "车速=在线 门锁=在线 空调=离线"
 run_case scenario_vehicle_ota scenario_vehicle_ota.txt "新固件已激活: ClimateEcuV2" "固件 v2.0" "模式 auto"
 run_case scenario_vehicle_config scenario_vehicle_config.txt "收到云端配置" "目标 20.0"
+run_case scenario_vehicle_config2 scenario_vehicle_config2.txt "目标 18.0°C | 模式 auto" "目标 19.0°C | 模式 auto" "没有 pid=ClimateEcuV2"
 
 # 日志场景：先清空 logs 目录保证计数断言确定；除控制台断言外还检查日志文件内容
 rm -rf build/bin/Debug/logs
