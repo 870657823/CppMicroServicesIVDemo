@@ -72,7 +72,8 @@ function(add_demo_bundle _target)
   usFunctionGetResourceSource(TARGET ${_target} OUT _srcs)
   usFunctionGenerateBundleInit(TARGET ${_target} OUT _srcs)
 
-  add_library(${_target} SHARED ${_srcs})
+  # manifest.json 也列进源清单：不会被编译，只是让它显示在 VS 解决方案资源管理器里
+  add_library(${_target} SHARED ${_srcs} manifest.json)
 
   set_property(TARGET ${_target} APPEND PROPERTY COMPILE_DEFINITIONS US_BUNDLE_NAME=${_arg_BUNDLE_NAME})
   set_property(TARGET ${_target} PROPERTY US_BUNDLE_NAME ${_arg_BUNDLE_NAME})

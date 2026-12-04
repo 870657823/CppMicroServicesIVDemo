@@ -18,5 +18,5 @@ add_custom_command(
 
 add_demo_bundle(DSGreeter
   BUNDLE_NAME DSGreeter
-  SRCS DSGreeterImpl.cpp ${_glue}
+  SRCS DSGreeterImpl.cpp DSGreeterImpl.h ServiceComponents.hpp ${_glue}
   OUTPUT_DIR available)

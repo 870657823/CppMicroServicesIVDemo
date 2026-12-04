@@ -4,7 +4,8 @@
 # 通过框架（系统 Bundle）的 BundleContext 完成安装/查询/调用等全部操作。
 
 # 平台相关实现按规范§14 拆文件：不写 #ifdef，由构建系统选择编译哪个。
-set(_host_srcs main.cpp Console.cpp CommandCenter.cpp Commands.cpp)
+set(_host_srcs main.cpp Console.cpp CommandCenter.cpp Commands.cpp
+    Console.h CommandCenter.h Commands.h Platform.h)
 if(WIN32)
   list(APPEND _host_srcs PlatformWindows.cpp)
 #elseif(UNIX)

@@ -3,7 +3,7 @@
 # ota climate —— 模拟云端下发空调 ECU 新固件（加载 ClimateEcuV2.dll）。
 add_demo_bundle(OtaUpdater
   BUNDLE_NAME OtaUpdater
-  SRCS Activator.cpp
+  SRCS Activator.cpp Platform.h
   OUTPUT_DIR available)
 target_link_libraries(OtaUpdater xlog)
 

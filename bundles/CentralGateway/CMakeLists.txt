@@ -3,5 +3,6 @@
 # （dashboard/speed/lock/unlock/temp）；用 ServiceTracker 感知车速 ECU 上下线。
 add_demo_bundle(CentralGateway
   BUNDLE_NAME CentralGateway
-  SRCS Activator.cpp VehicleCommands.cpp VehicleTracker.cpp)
+  SRCS Activator.cpp VehicleCommands.cpp VehicleTracker.cpp
+      VehicleCommands.h VehicleTracker.h)
 target_link_libraries(CentralGateway xlog)

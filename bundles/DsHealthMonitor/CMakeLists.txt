@@ -14,6 +14,6 @@ add_custom_command(
 
 add_demo_bundle(DsHealthMonitor
   BUNDLE_NAME DsHealthMonitor
-  SRCS DsHealthMonitorImpl.cpp ${_glue}
+  SRCS DsHealthMonitorImpl.cpp DsHealthMonitorImpl.h ServiceComponents.hpp ${_glue}
   OUTPUT_DIR available)
 target_link_libraries(DsHealthMonitor xlog)
