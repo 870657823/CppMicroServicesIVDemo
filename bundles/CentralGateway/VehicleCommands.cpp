@@ -1,13 +1,4 @@
-// ============================================================================
-// CentralGateway —— 车辆命令（白板模式 ICommand 实现）
-//
-// dashboard  <无参数>   整车状态仪表盘（聚合三个 ECU 服务 + DS 健康报告）
-// speed <km/h>          设定车速
-// lock / unlock         门锁上锁/解锁
-// temp <°C>             设定空调目标温度
-//
-// 每条命令都演示"服务不在线时优雅降级"——ECU 掉线不是崩溃，是状态缺失。
-// ============================================================================
+// CentralGateway 车辆命令实现：dashboard/speed/lock/unlock/temp（服务离线时优雅降级）。
 
 #include "ICommand.h"
 #include "IVehicleServices.h"

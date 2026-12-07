@@ -1,12 +1,4 @@
-// ============================================================================
-// OtaUpdater —— OTA 升级服务（工业篇：车载 SOA）
-//
-// 模拟整车 OTA 系统：接收"升级包"（本 demo 中为 available/ 目录下的新固件 DLL），
-// 在运行中完成安装与激活。OTA 服务本身也是可插拔 Bundle——
-// 升级能力缺席不影响车辆基本运行。
-//
-//   ota climate —— 给空调 ECU 刷入新固件（ClimateEcuV2.dll）
-// ============================================================================
+// OtaUpdater —— OTA 升级服务：ota climate 命令 = 运行中安装并激活 ClimateEcuV2.dll 新固件。
 
 #include "ICommand.h"
 #include "Platform.h"
@@ -40,7 +32,7 @@ public:
     std::cout << "[OTA] 云端下发空调固件升级包...\n";
     XLOG_INFO << "ota package received target=climate";
 
-    // 模拟"升级包已下载"：available 目录下的新固件 DLL
+    // 升级包 = available 目录下的新固件 DLL
     std::string package = ExeDir() + "\\available\\ClimateEcuV2.dll";
     if (!fs::exists(package)) {
       std::cout << "[OTA] 升级包不存在: " << package << "\n";
@@ -50,7 +42,7 @@ public:
 
     std::cout << "[OTA] 校验签名通过，写入新固件并激活...\n";
     try {
-      // OTA 的本质 = 运行中安装并启动新 Bundle（热插拔能力的工业形态）
+      // OTA 的本质 = 运行中安装并启动新 Bundle
       auto bundles = m_ctx.InstallBundles(package);
       for (auto& b : bundles) {
         b.Start();

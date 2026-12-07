@@ -1,10 +1,4 @@
-// ============================================================================
-// VehicleSpeedEcu —— 车速 ECU（工业篇：车载 SOA）
-//
-// 模拟底盘域车速控制器：注册 IVehicleSpeedService 服务。
-// 对照真实 SOA：ECU 上电（Bundle 启动）即对外提供能力，
-// 掉电/故障（Bundle 停止/卸载）服务即刻从整车网络消失。
-// ============================================================================
+// VehicleSpeedEcu —— 车速 ECU：注册 IVehicleSpeedService（domain=chassis）。
 
 #include "IVehicleServices.h"
 #include "xlog.h"

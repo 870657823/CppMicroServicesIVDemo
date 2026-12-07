@@ -1,10 +1,4 @@
-// ============================================================================
-// ClimateEcu —— 空调 ECU（固件 v1.0，手动模式）
-//
-// OTA 演示的"被升级对象"。同时实现 cm::ManagedService：
-// 云端配置（config set target_temp <值>）经 ConfigurationAdmin 推送生效，
-// 对应真实车载场景的"远程配置下发"。
-// ============================================================================
+// ClimateEcu —— 空调 ECU 固件 v1.0：IClimateService + ManagedService（pid=demo.climate，接收 CM 配置下发）。
 
 #include "IVehicleServices.h"
 #include "xlog.h"

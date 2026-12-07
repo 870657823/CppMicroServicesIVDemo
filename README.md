@@ -21,17 +21,16 @@ CppMicroServices 是一个 C++ 的 **OSGi 式动态服务框架**（起源于德
 
 ## 二、在 CppMicroServices 基础上的增量内容
 
-| 增量 | 内容 | 位置 |
-|---|---|---|
-| **交互式宿主 host** | 框架启动、compendium（CM + SCR）装载、plugins 目录自动扫描、热插拔命令循环 | `host/` |
-| **命令中心（白板模式）** | 命令即 `ICommand` 服务，内建 list/services/install/start/stop/uninstall/config/help/loglevel/logdemo；业务插件可热插拔注册新命令 | `common/ICommand.h`、`host/CommandCenter.cpp` |
-| **xlog 日志系统** | spdlog 封装 DLL：异步、微秒、线程名、文件：行号、全局序号、跨天归档、动态级别、Hex/EVERY/CHANGE/TIME_TAKE——满足《日志系统要求》全部 14 条 | `xlog/` |
-| **XLogService** | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件 | `bundles/XLogService/` |
-| **车载 SOA 场景包** | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `bundles/` |
-| **教学插件** | EventSpy（三类事件监听）、ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例） | `bundles/` |
-| **场景与回归体系** | 9 个 stdin 场景脚本 + `run_all.sh`（10 项断言，含日志文件检查） | `tools/scripts/` |
-| **文档体系** | 原理图解、车载 SOA 操作手册、概念 Q&A、C++ 规范及对齐说明 | `docs/` |
-| **构建体系** | `add_demo_bundle()` 一条命令产出合法 Bundle；plugins/（自动装载基线）与 available/（手动安装演员）分区约定 | 顶层 `CMakeLists.txt` |
+| 增量              | 内容                                                                                                                  | 位置                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **交互式宿主 host**  | 框架启动、compendium（CM + SCR）装载、plugins 目录自动扫描、热插拔命令循环                                                                  | `host/`                                      |
+| **命令中心（白板模式）**  | 命令即 `ICommand` 服务，内建 list/services/install/start/stop/uninstall/config/help/loglevel/logdemo；业务插件可热插拔注册新命令          | `common/ICommand.h`、`host/CommandCenter.cpp` |
+| **xlog 日志系统**   | spdlog 封装 DLL：异步、微秒、线程名、文件：行号、全局序号、跨天归档、动态级别                                                                        | `xlog/`                                      |
+| **XLogService** | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件                                                     | `bundles/XLogService/`                       |
+| **车载 SOA 场景包**  | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `bundles/`                                   |
+| **教学插件**        | EventSpy（三类事件监听）、ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例）                                                    | `bundles/`                                   |
+| **场景与回归体系**     | 9 个 stdin 场景脚本 + `run_all.sh`（10 项断言，含日志文件检查）                                                                       | `tools/scripts/`                             |
+
 
 ## 三、构建与测试
 

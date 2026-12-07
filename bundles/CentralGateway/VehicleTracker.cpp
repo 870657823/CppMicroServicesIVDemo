@@ -1,3 +1,5 @@
+// VehicleTracker —— 跟踪车速 ECU 上下线（网关节点管理）。
+
 #include "VehicleTracker.h"
 
 #include "xlog.h"

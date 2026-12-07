@@ -1,12 +1,4 @@
-// ============================================================================
-// ResourceDemo —— 知识点⑤：Bundle 内嵌资源读取
-//
-// CppMicroServices 可以把任意文件（manifest.json、配置、文本、图片...）
-// 直接嵌入 DLL 二进制（构建期由 usFunctionEmbedResources 完成，
-// Windows 下是在 DLL 里追加一个 zip 段）。
-// 运行时用 Bundle::GetResource 读取——磁盘上根本不存在这个文件，
-// 却依然能读到内容：部署单元 = 单个 DLL，这是"模块化"的完整性体现。
-// ============================================================================
+// ResourceDemo —— 读取嵌在 DLL 二进制内部的资源（构建期 usFunctionEmbedResources 嵌入）。
 
 #include "cppmicroservices/Bundle.h"
 #include "cppmicroservices/BundleActivator.h"
@@ -37,7 +29,6 @@ public:
               << "  大小=" << resource.GetSize() << " 字节"
               << "  （磁盘上并不存在，内容嵌在 DLL 里）\n";
 
-    // BundleResourceStream 把资源包装成标准 istream
     cppmicroservices::BundleResourceStream stream(resource);
     std::string line;
     while (std::getline(stream, line))

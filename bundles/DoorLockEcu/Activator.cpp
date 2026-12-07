@@ -1,9 +1,4 @@
-// ============================================================================
-// DoorLockEcu —— 门锁 ECU（工业篇：车载 SOA）
-//
-// 模拟车身域门锁控制器。故障注入演示的主角：
-// uninstall DoorLockEcu 模拟 ECU 掉线，网关降级运行；install 后恢复。
-// ============================================================================
+// DoorLockEcu —— 门锁 ECU：注册 IDoorLockService（domain=body）。
 
 #include "IVehicleServices.h"
 #include "xlog.h"

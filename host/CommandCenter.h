@@ -1,5 +1,10 @@
 #pragma once
 
+// CommandCenter —— 命令中心：命令 = 服务注册表里的 ICommand 服务（白板模式）。
+// DispatchCommand 按名查服务并执行；内建命令由 RegisterBuiltinCommands 注册。
+
+#pragma once
+
 // ============================================================================
 // CommandCenter —— 命令中心
 //

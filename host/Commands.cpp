@@ -26,9 +26,7 @@ namespace cm = cppmicroservices::service::cm;
 namespace demo {
 namespace {
 
-// ---------------------------------------------------------------------------
 // list：列出所有 Bundle 及其生命周期状态
-// ---------------------------------------------------------------------------
 class ListCommand : public ICommand
 {
 public:
@@ -46,9 +44,7 @@ private:
   cppmicroservices::BundleContext m_ctx;
 };
 
-// ---------------------------------------------------------------------------
 // services：列出服务注册表（接口/属性/来源 Bundle）
-// ---------------------------------------------------------------------------
 class ServicesCommand : public ICommand
 {
 public:
@@ -67,9 +63,7 @@ private:
   cppmicroservices::BundleContext m_ctx;
 };
 
-// ---------------------------------------------------------------------------
 // install <文件>：安装并启动插件（找不到时回退 plugins、available 目录）
-// ---------------------------------------------------------------------------
 class InstallCommand : public ICommand
 {
 public:
@@ -99,9 +93,7 @@ private:
   cppmicroservices::BundleContext m_ctx;
 };
 
-// ---------------------------------------------------------------------------
 // start / stop / uninstall：Bundle 生命周期操作（同一实现注册三次）
-// ---------------------------------------------------------------------------
 class LifecycleCommand : public ICommand
 {
 public:
@@ -131,9 +123,7 @@ private:
   std::string m_action;
 };
 
-// ---------------------------------------------------------------------------
 // config set <键> <值>：通过 ConfigurationAdmin 推送配置（运行时生效）
-// ---------------------------------------------------------------------------
 class ConfigCommand : public ICommand
 {
 public:
@@ -176,9 +166,7 @@ private:
   cppmicroservices::BundleContext m_ctx;
 };
 
-// ---------------------------------------------------------------------------
 // help：遍历服务注册表里的全部 ICommand，自动生成帮助（热插进来的命令也在）
-// ---------------------------------------------------------------------------
 class HelpCommand : public ICommand
 {
 public:
@@ -201,9 +189,7 @@ private:
   cppmicroservices::BundleContext m_ctx;
 };
 
-// ---------------------------------------------------------------------------
 // loglevel [级别]：查看/运行时动态修改日志级别（需求 7，不重启）
-// ---------------------------------------------------------------------------
 class LogLevelCommand : public ICommand
 {
 public:
@@ -220,9 +206,7 @@ public:
   }
 };
 
-// ---------------------------------------------------------------------------
 // logdemo：现场演示 xlog 的全部接口（需求 2/3/4/12/14），产物在 logs/ 目录
-// ---------------------------------------------------------------------------
 class LogDemoCommand : public ICommand
 {
 public:

@@ -1,3 +1,5 @@
+// DsHealthMonitorImpl —— 整车健康报告（DS 声明式组件，无 Activator，SCR 自动注册）。
+
 #include "DsHealthMonitorImpl.h"
 
 #include "xlog.h"

@@ -1,29 +1,9 @@
 #pragma once
 
-// ============================================================================
-// xlog —— 项目统一日志库（spdlog 封装，满足 docs/日志系统要求.txt 全部 14 条）
-//
-// 设计决策（对应需求编号）：
-//  1. 文件名 <app>.<hostname>.log 恒定（tail -f 友好）；跨天/启动归档为
-//     <app>.<hostname>.<pid>.<YYYYMMDD-HHMMSS>.log；启动时清理过期归档；不压缩
-//  2. 微秒时间戳（调用线程上捕获）
-//  3. 线程 id + 线程名（SetCurrentThreadName 注册，未命名线程显示 tid）
-//  4. 文件名（不含路径）+ 行号，宏自动捕获，调用方无感
-//  5. 格式全库唯一，无任何样式配置项
-//  6. 流式接口：XLOG_INFO << "a=" << 1;
-//  7. 级别 + 运行时动态修改（xlog::SetLevel，host 有 loglevel 命令）
-//  8. 异步：spdlog async_logger + 后台写盘线程；整行在调用线程格式化，
-//     所以时间/线程名/序号都是真实调用点的值（不是写盘线程的）
-//  9. 一条日志一行
-// 10. 字段空格分隔，无 [] 之类符号（正则友好）
-// 11. 全进程单一日志文件，靠关键字过滤
-// 12. 骚接口：Hex(buf,len) / XLOG_EVERY / XLOG_CHANGE / XLOG_TIME_TAKE
-// 13. 日志内容只写英文（中文控制台 UI 走 std::cout，不进日志）
-// 14. 每条日志带全局递增序号（第 1 个字段）
-//
-// 注意：xlog 是静态库且含全局状态，只允许【host 一个模块】链接它；
-// 若未来插件也要打日志，应把 xlog 改为共享 DLL（或做成日志服务 Bundle）。
-// ============================================================================
+// xlog —— 项目统一日志库（spdlog 封装 DLL）。
+// 需求对照（14 条全部实现）见 docs/日志系统要求.txt。
+// 使用：XLOG_INFO << "text"; 前提：链接 xlog.dll 且有人调过 xlog::Init。
+// 注意：xlog 含全局状态，全进程只能有一份（共享 DLL 保证）。
 
 #include <atomic>
 #include <chrono>
@@ -77,10 +57,7 @@ XLOG_API void SetCurrentThreadName(std::string const& name);
 /// file 传不含路径的文件名或来源标签（如 "framework"）。
 XLOG_API void Write(Level level, const char* file, int line, std::string const& text);
 
-// ---------------------------------------------------------------------------
-// 需求 12：十六进制数据帧操纵子
-//   XLOG_INFO << "frame: " << xlog::Hex(buf, len);
-// ---------------------------------------------------------------------------
+// 十六进制数据帧操纵子：XLOG_INFO << xlog::Hex(buf, len)
 struct HexView
 {
   const void* data;
@@ -89,10 +66,7 @@ struct HexView
 inline HexView Hex(const void* data, size_t size) { return { data, size }; }
 XLOG_API std::ostream& operator<<(std::ostream& os, HexView const& hv);
 
-// ---------------------------------------------------------------------------
-// 流式日志行（需求 6）。宏在调用点捕获 __FILE__/__LINE__（需求 4），
-// 析构时整行交给 Write()。级别不足时直接丢弃（开销仅一次比较）。
-// ---------------------------------------------------------------------------
+// 流式日志行：宏捕获 __FILE__/__LINE__，析构时整行提交；级别不足时仅一次比较即丢弃。
 class XLOG_API LogLine
 {
 public:
@@ -131,9 +105,7 @@ private:
   std::ostringstream m_buf;
 };
 
-// ---------------------------------------------------------------------------
-// 需求 12：变化检测日志。条件值变化时打日志，未变化时打 "."。
-// ---------------------------------------------------------------------------
+// 变化检测日志：值变化时打内容，未变化打 "."
 class XLOG_API ChangeLog
 {
 public:
@@ -163,9 +135,7 @@ private:
   std::ostringstream m_buf;
 };
 
-// ---------------------------------------------------------------------------
-// 需求 12：作用域耗时计时器（RAII，出作用域自动打印微秒级耗时）
-// ---------------------------------------------------------------------------
+// 作用域耗时计时器（RAII，出作用域自动打印微秒级耗时）
 class XLOG_API ScopeTimer
 {
 public:
@@ -184,7 +154,7 @@ private:
 
 } // namespace xlog
 
-// ---- 宏区（宏才能捕获调用点的 __FILE__/__LINE__）----
+// 宏区（宏才能捕获调用点的 __FILE__/__LINE__）
 
 #define XLOG_DEBUG ::xlog::LogLine(::xlog::Level::kDebug, __FILE__, __LINE__)
 #define XLOG_INFO  ::xlog::LogLine(::xlog::Level::kInfo, __FILE__, __LINE__)

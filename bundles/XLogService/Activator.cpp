@@ -1,15 +1,7 @@
-// ============================================================================
-// XLogService —— 用 xlog（spdlog）实现的 LogService，替代框架自带 LogServiceImpl
-//
-// 机制：框架内核的日志器（CFRLogger）会用 ServiceTracker 盯着服务注册表——
-// 一旦发现 LogService 服务，框架自身和 SCR/CM 等 compendium 的内部日志
-// 就全部路由给它。所以我们只要注册一个 LogService 接口的实现，
-// 整个框架的日志就自动改道进 xlog（统一文件/统一格式/微秒/线程名/序号）。
-//
-// 注意：logservice::LogService 继承自 logservice::LoggerFactory，
-// 所以实现类还要提供 getLogger() —— 返回的 Logger 把日志转发进 xlog。
-// 这也是"白板模式"的又一例证：框架定义接口，实现可以整体替换。
-// ============================================================================
+// XLogService —— xlog 版 logservice::LogService 实现。
+// 框架内核用 ServiceTracker 盯着注册表里的 LogService 服务，谁注册就路由给谁：
+// 本插件注册后，框架/SCR/CM 的内部日志自动改道进 xlog 统一日志文件。
+// 注意 LogService 继承 LoggerFactory，实现类必须同时提供 getLogger()。
 
 #include "xlog.h"
 

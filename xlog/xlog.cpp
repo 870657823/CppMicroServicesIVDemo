@@ -18,7 +18,7 @@ namespace fs = std::filesystem;
 namespace xlog {
 namespace {
 
-// ---- 全局状态（单例；xlog 只允许 host 链接，见头文件注释）----
+// 全局状态（单例）
 struct State
 {
   std::shared_ptr<spdlog::logger> logger;              // 异步 logger，pattern 仅 "%v"

@@ -8,8 +8,7 @@
 
 namespace demo {
 
-/// 跟踪车速 ECU 的上线/下线——对应真实网关的"节点管理器"：
-/// ECU 掉线不是异常退出，而是服务从整车网络消失，网关要能感知并降级。
+/// 跟踪车速 ECU 的上线/下线（网关节点管理：掉线即感知、降级运行）。
 class VehicleTracker : public cppmicroservices::ServiceTracker<IVehicleSpeedService>
 {
 public:
