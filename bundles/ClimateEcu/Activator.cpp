@@ -42,7 +42,7 @@ public:
   std::string GetMode() const override { return "manual"; }
   std::string GetVersion() const override { return "v1.0"; }
 
-  // CM 配置下发回调（注意：在 CM 线程池线程上执行——见规范§12，故加锁）
+  // CM 配置下发回调（注意：在 CM 线程池线程上执行，故加锁）
   void Updated(cppmicroservices::AnyMap const& properties) override
   {
     auto it = properties.find("target_temp");

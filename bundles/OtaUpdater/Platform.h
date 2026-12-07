@@ -1,6 +1,6 @@
 #pragma once
 
-// OtaUpdater 平台接口（规范§14：平台差异拆文件，由 CMake 选择编译）
+// OtaUpdater 平台接口（平台差异拆文件，由 CMake 选择编译）
 #include <string>
 
 namespace demo {

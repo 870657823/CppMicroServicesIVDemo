@@ -20,8 +20,7 @@
 
 namespace demo {
 
-/// 车速 ECU 实现。本 demo 的命令全部在 host 主线程执行，无并发访问，
-/// 故无需加锁（生产代码请按服务可能被任意线程调用评估，见规范§12/§13）。
+
 class VehicleSpeedEcuImpl : public IVehicleSpeedService
 {
 public:

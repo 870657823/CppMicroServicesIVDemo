@@ -5,7 +5,7 @@
 add_library(xlog SHARED xlog.cpp xlog.h Platform.h)
 target_compile_definitions(xlog PUBLIC SPDLOG_HEADER_ONLY PRIVATE XLOG_BUILDING)
 
-# 平台实现拆分（规范§14）：新增平台时加一条 elseif 和对应实现文件
+# 平台实现拆分：新增平台时加一条 elseif 和对应实现文件
 if(WIN32)
   target_sources(xlog PRIVATE PlatformWindows.cpp)
 endif()
