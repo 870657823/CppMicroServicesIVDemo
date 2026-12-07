@@ -8,6 +8,10 @@ target_compile_definitions(xlog PUBLIC SPDLOG_HEADER_ONLY PRIVATE XLOG_BUILDING)
 # 平台实现拆分：新增平台时加一条 elseif 和对应实现文件
 if(WIN32)
   target_sources(xlog PRIVATE PlatformWindows.cpp)
+elseif(UNIX)
+  target_sources(xlog PRIVATE PlatformLinux.cpp)
+  find_package(Threads REQUIRED)
+  target_link_libraries(xlog PUBLIC Threads::Threads)
 endif()
 
 # spdlog 头文件来自 CppMicroServices 源码树自带的 third_party（版本 1.15.x）
@@ -20,5 +24,5 @@ target_include_directories(xlog PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${SPDLOG_INCL
 
 # xlog.dll 必须与 host.exe 同目录（插件 DLL 也要加载它）
 set_target_properties(xlog PROPERTIES
-  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>
-  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>)
+  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})

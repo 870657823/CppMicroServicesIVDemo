@@ -20,7 +20,10 @@ std::vector<std::string> FindDllsByPrefix(std::string const& dir, std::string co
     return result;
   for (auto const& entry : fs::directory_iterator(dir)) {
     auto const name = entry.path().filename().string();
-    if (name.rfind(prefix, 0) == 0 && entry.path().extension() == SharedLibSuffix())
+    // 兼容 Unix 的 lib 前缀：libConfigurationAdmin1d.so 也算 ConfigurationAdmin 前缀命中
+    bool const matchPrefix = name.rfind(prefix, 0) == 0
+                             || name.rfind("lib" + prefix, 0) == 0;
+    if (matchPrefix && entry.path().extension() == SharedLibSuffix())
       result.push_back(entry.path().string());
   }
   return result;

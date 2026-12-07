@@ -51,7 +51,7 @@ int main()
   // 控制台切 UTF-8（Windows 控制台默认 GBK 会乱码）
   demo::SetupConsoleUtf8();
 
-  xlog::Init("cmsdemo", demo::ExeDir() + "\\logs");
+  xlog::Init("cmsdemo", demo::ExeDir() + "\/logs");
   xlog::SetCurrentThreadName("main");
 
   demo::PrintBanner();
@@ -85,7 +85,7 @@ int main()
 
   {
     demo::PrintSection("扫描 plugins 目录");
-    auto pluginDlls = demo::FindDllsByPrefix(demo::ExeDir() + "\\plugins", "");
+    auto pluginDlls = demo::FindDllsByPrefix(demo::ExeDir() + "\/plugins", "");
     if (pluginDlls.empty())
       std::cout << "（plugins 目录为空，可用 install 命令手动安装插件）\n";
     demo::InstallAndStart(ctx, pluginDlls);

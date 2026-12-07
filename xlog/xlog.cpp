@@ -58,7 +58,7 @@ std::string Timestamp(int& dateOut)
   int frac = static_cast<int>(us.count() % 1000000);
 
   std::tm tm{};
-  localtime_s(&tm, &secs);
+  LocalTime(secs, &tm);
   dateOut = (tm.tm_year + 1900) * 10000 + (tm.tm_mon + 1) * 100 + tm.tm_mday;
 
   char buf[40];
@@ -91,7 +91,7 @@ void MaybeRotateLocked(int today)
   auto now = std::chrono::system_clock::now();
   std::time_t secs = std::chrono::system_clock::to_time_t(now);
   std::tm tm{};
-  localtime_s(&tm, &secs);
+  LocalTime(secs, &tm);
   char stamp[24];
   std::snprintf(stamp, sizeof stamp, "%04d%02d%02d-%02d%02d%02d",
                 tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
@@ -157,8 +157,8 @@ void Init(std::string const& appName, std::string const& logDir,
   std::string const host = xlog::Hostname();
   unsigned long const pid = ProcessId();
 
-  g->currentPath = logDir + "\\" + appName + "." + host + ".log";
-  g->archivePrefix = logDir + "\\" + appName + "." + host + "." + std::to_string(pid) + ".";
+  g->currentPath = logDir + "/" + appName + "." + host + ".log";
+  g->archivePrefix = logDir + "/" + appName + "." + host + "." + std::to_string(pid) + ".";
 
   int today = 0;
   Timestamp(today); // 只取日期

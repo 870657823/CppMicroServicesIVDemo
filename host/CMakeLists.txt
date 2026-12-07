@@ -8,8 +8,8 @@ set(_host_srcs main.cpp Console.cpp CommandCenter.cpp Commands.cpp
     Console.h CommandCenter.h Commands.h Platform.h)
 if(WIN32)
   list(APPEND _host_srcs PlatformWindows.cpp)
-#elseif(UNIX)
-#  list(APPEND _host_srcs PlatformLinux.cpp)   # 新增平台时的扩展点
+elseif(UNIX)
+  list(APPEND _host_srcs PlatformLinux.cpp)
 endif()
 
 add_executable(host ${_host_srcs})
@@ -22,4 +22,11 @@ target_link_libraries(host ${CppMicroServices_LIBRARIES} demo-common xlog)
 add_custom_command(TARGET host POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory
           "${CMS_PREFIX}/bin" "$<TARGET_FILE_DIR:host>"
-  COMMENT "拷贝框架与 compendium DLL 到 host 输出目录")
+  COMMENT "拷贝框架与 compendium 库文件到 host 输出目录")
+# Linux 下框架的 .so 在 lib/ 而非 bin/
+if(EXISTS "${CMS_PREFIX}/lib")
+  add_custom_command(TARGET host POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMS_PREFIX}/lib" "$<TARGET_FILE_DIR:host>"
+    COMMENT "拷贝框架与 compendium 库文件（lib/）到 host 输出目录")
+endif()

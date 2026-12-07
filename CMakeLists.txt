@@ -21,8 +21,14 @@ endif()
 # 框架默认内置在本项目的 thirdparty/ 里（相对路径，项目整体可移动、可打包分享）。
 # 允许用户通过 CMAKE_PREFIX_PATH 显式指定其它安装前缀来覆盖。
 if(NOT CMAKE_PREFIX_PATH)
+  # Windows 与 Linux 的框架安装产物分目录存放，可共存于一份源码树
+  if(WIN32)
+    set(_cms_install_dir install)
+  else()
+    set(_cms_install_dir install-linux)
+  endif()
   get_filename_component(CMS_BUNDLED_PREFIX
-    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/CppMicroServices/install" ABSOLUTE)
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/CppMicroServices/${_cms_install_dir}" ABSOLUTE)
   if(EXISTS "${CMS_BUNDLED_PREFIX}/share/cppmicroservices3/cmake/CppMicroServicesConfig.cmake")
     set(CMAKE_PREFIX_PATH "${CMS_BUNDLED_PREFIX}")
     message(STATUS "使用内置框架: ${CMAKE_PREFIX_PATH}")
@@ -40,7 +46,14 @@ get_filename_component(CMS_PREFIX "${CppMicroServices_DIR}/../../.." ABSOLUTE)
 message(STATUS "CppMicroServices 安装前缀: ${CMS_PREFIX}")
 
 # 所有可执行文件/DLL 统一输出到 build/bin（VS 多配置生成器会再加一层 Debug/Release）
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+# Linux：运行时按二进制自身位置找依赖（$ORIGIN；plugins/ 下的 Bundle 回退一级）
+if(UNIX)
+  set(CMAKE_BUILD_RPATH "$ORIGIN;$ORIGIN/..")
+  set(CMAKE_INSTALL_RPATH "$ORIGIN;$ORIGIN/..")
+endif()
+
+# $<CONFIG> 显式带上配置名：VS 多配置不再自动追加，单配置（Makefile/Ninja）也落到 bin/<配置>/
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>)
 
 # ----------------------------------------------------------------------------
 # add_demo_bundle(<目标名> BUNDLE_NAME <bundle符号名> SRCS <源文件>...
@@ -78,6 +91,8 @@ function(add_demo_bundle _target)
   set_property(TARGET ${_target} APPEND PROPERTY COMPILE_DEFINITIONS US_BUNDLE_NAME=${_arg_BUNDLE_NAME})
   set_property(TARGET ${_target} PROPERTY US_BUNDLE_NAME ${_arg_BUNDLE_NAME})
   set_property(TARGET ${_target} PROPERTY DEBUG_POSTFIX "")
+  # 去掉 Unix 默认的 "lib" 前缀：Bundle 文件名跨平台统一为 <符号名>.so/.dll
+  set_property(TARGET ${_target} PROPERTY PREFIX "")
 
   # manifest.json 以及调用方声明的额外资源（如演示用文本文件）都嵌入 DLL
   usFunctionEmbedResources(TARGET ${_target}
@@ -90,8 +105,8 @@ function(add_demo_bundle _target)
   # DLL 产物放进 host 同级的指定子目录。
   # 显式写 $<CONFIG> 是为了阻止 VS 多配置生成器再自动追加一层 Debug/Release。
   set_target_properties(${_target} PROPERTIES
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/${_arg_OUTPUT_DIR}
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/$<CONFIG>/${_arg_OUTPUT_DIR})
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${_arg_OUTPUT_DIR}
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${_arg_OUTPUT_DIR})
 endfunction()
 
 add_subdirectory(common)

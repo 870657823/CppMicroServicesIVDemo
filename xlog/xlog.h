@@ -14,13 +14,17 @@
 
 // xlog 是共享库（DLL）：全局状态唯一，host 与日志服务 Bundle 共用同一份。
 // （静态成员跨 DLL 边界的 C4251 警告在本项目中可忽略——所有模块同一套 Debug CRT）
-#ifdef XLOG_BUILDING
-#define XLOG_API __declspec(dllexport)
+// 导出宏：Windows 用 __declspec，GCC/Clang 用 visibility（框架同款模式）。
+// 导出宏属于工具链层面的必要特例（规范§14 允许头文件防重复包含等少量条件编译）。
+#if defined(_WIN32)
+#  ifdef XLOG_BUILDING
+#    define XLOG_API __declspec(dllexport)
+#    pragma warning(disable : 4251)
+#  else
+#    define XLOG_API __declspec(dllimport)
+#  endif
 #else
-#define XLOG_API __declspec(dllimport)
-#endif
-#ifdef _MSC_VER
-#pragma warning(disable : 4251)
+#  define XLOG_API __attribute__((visibility("default")))
 #endif
 
 namespace xlog {
