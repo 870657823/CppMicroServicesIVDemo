@@ -9,7 +9,13 @@
 set -u
 cd "$(dirname "$0")/../.."
 
-HOST="${1:-build/bin/Debug/host.exe}"
+HOST="${1:-}"
+if [ -z "$HOST" ]; then
+  for cand in build/bin/Debug/host.exe build/bin/Debug/host; do
+    [ -x "$cand" ] && HOST="$cand" && break
+  done
+fi
+if [ -z "$HOST" ]; then echo "找不到 host 可执行文件（build/bin/Debug/）" >&2; exit 1; fi
 OUT="$(mktemp -d)"
 pass=0; fail=0
 

@@ -9,6 +9,11 @@ namespace fs = std::filesystem;
 
 namespace demo {
 
+const char* SharedLibSuffix()
+{
+  return ".dll";
+}
+
 std::string ExeDir()
 {
   // 注意：即使从 DLL 里调用，传 nullptr 取的也是【进程主 exe】的路径

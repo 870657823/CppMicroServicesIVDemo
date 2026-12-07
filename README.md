@@ -36,17 +36,31 @@ CppMicroServices 是一个 C++ 的 **OSGi 式动态服务框架**（起源于德
 
 ### 平台环境
 
-- **操作系统**：Windows 10/11（Linux 移植参考姊妹项目 `CppMicroServicesFrame`）
-- **编译器**：Visual Studio 2022（本机位于 `D:\VS\VS2022`）
-- **构建工具**：CMake ≥ 3.17（本机 4.2 验证通过）、C++17
-- **框架**：CppMicroServices v3.8.13，已内置编译（Debug，`thirdparty/CppMicroServices/install`）；如需自行重建见文末附录
+- **操作系统**：Windows 10/11、Linux（GCC ≥ 7.5 或 Clang ≥ 9）
+- **编译器**：Visual Studio 2022（Windows）/ GCC、Clang（Linux）；C++17
+- **构建工具**：CMake ≥ 3.17（本机 Windows 4.2 验证通过）
+- **框架**：CppMicroServices v3.8.13，已内置编译（Windows Debug，`thirdparty/CppMicroServices/install`）；Linux 首次构建会自动建到 `install-linux/`（两个平台产物分目录共存）
+
+> 跨平台实现方式：平台差异全部收拢在 `host/Platform{Windows,Linux}.cpp`、
+> `xlog/Platform{Windows,Linux}.cpp`、`bundles/OtaUpdater/Platform{Windows,Linux}.cpp`，
+> 业务代码零 `#ifdef`（规范§14）。插件扫描/安装按平台后缀解析（`.dll`/`.so`），
+> `install` 命令支持无扩展名写法（如 `install ClimateEcu` 两端通吃）。
 
 ### 构建
+
+**Windows**：
 
 ```bash
 # 框架已内置，零参数配置（也可用 -DCMAKE_PREFIX_PATH 覆盖）
 cmake -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Debug
+```
+
+**Linux**：
+
+```bash
+bash tools/scripts/build_linux.sh                  # 首次：框架（→ install-linux/）+ 项目
+bash tools/scripts/build_linux.sh --skip-framework # 之后只建项目
 ```
 
 产物在 `build/bin/Debug/`：`host.exe` + 框架 DLL（自动拷贝）+ `plugins/` + `available/`。
@@ -60,7 +74,7 @@ cd build/bin/Debug
 ./host.exe
 
 # 一键回归：10 项断言（含日志文件内容检查）
-bash tools/scripts/run_all.sh
+bash tools/scripts/run_all.sh    # 两个平台通用（自动探测 host/host.exe）
 ```
 
 ## 四、快速上手与场景实验

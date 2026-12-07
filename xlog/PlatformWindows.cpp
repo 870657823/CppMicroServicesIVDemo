@@ -1,4 +1,6 @@
-// PlatformWindows.cpp —— xlog 平台接口的 Windows 实现。
+// ============================================================================
+// PlatformWindows.cpp —— xlog Platform 接口的 Windows 实现（规范§14）
+// ============================================================================
 
 #include "Platform.h"
 
@@ -18,6 +20,11 @@ std::string Hostname()
 unsigned long ProcessId()
 {
   return GetCurrentProcessId();
+}
+
+void LocalTime(std::time_t secs, std::tm* out)
+{
+  localtime_s(out, &secs);
 }
 
 void OsSetThreadName(std::string const& name)

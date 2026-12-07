@@ -1,6 +1,7 @@
 #include "CommandCenter.h"
 
 #include "Console.h"
+#include "Platform.h"
 #include "ICommand.h"
 #include "xlog.h"
 
@@ -19,7 +20,7 @@ std::vector<std::string> FindDllsByPrefix(std::string const& dir, std::string co
     return result;
   for (auto const& entry : fs::directory_iterator(dir)) {
     auto const name = entry.path().filename().string();
-    if (name.rfind(prefix, 0) == 0 && entry.path().extension() == ".dll")
+    if (name.rfind(prefix, 0) == 0 && entry.path().extension() == SharedLibSuffix())
       result.push_back(entry.path().string());
   }
   return result;
@@ -83,7 +84,7 @@ bool DispatchCommand(cppmicroservices::BundleContext ctx, std::string const& lin
   std::string args;
   std::getline(iss >> std::ws, args);
 
-  // ★ 白板模式的核心：按 LDAP 属性在服务注册表里"点名"命令 ★
+  // 白板模式的核心：按 LDAP 属性在服务注册表里"点名"命令 
   // host 不知道这条命令是内建的还是某个插件刚热插进来的——不需要知道。
   // （演示程序未对 cmd 做 LDAP 转义，命令名请只用字母数字）
   auto refs = ctx.GetServiceReferences<ICommand>(

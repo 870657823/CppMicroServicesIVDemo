@@ -1,7 +1,7 @@
-install ClimateEcu.dll
+install ClimateEcu
 config set demo.climate target_temp 18
 dashboard
-install OtaUpdater.dll
+install OtaUpdater
 ota climate
 dashboard
 config set demo.climate target_temp 19

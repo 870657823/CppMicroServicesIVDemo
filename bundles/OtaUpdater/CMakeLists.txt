@@ -10,4 +10,6 @@ target_link_libraries(OtaUpdater xlog)
 # 平台实现拆分：取 exe 目录需要 OS API
 if(WIN32)
   target_sources(OtaUpdater PRIVATE PlatformWindows.cpp)
+elseif(UNIX)
+  target_sources(OtaUpdater PRIVATE PlatformLinux.cpp)
 endif()

@@ -16,8 +16,6 @@
 #include "cppmicroservices/FrameworkFactory.h"
 #include "cppmicroservices/ServiceEvent.h"
 
-#include <io.h>
-
 #include <iostream>
 #include <streambuf>
 #include <string>
@@ -105,7 +103,7 @@ int main()
 
   demo::RegisterBuiltinCommands(ctx);
 
-  bool const interactive = _isatty(_fileno(stdin)) != 0;
+  bool const interactive = demo::StdinIsInteractive();
   std::string line;
   for (;;) {
     std::cout << "\ncms> " << std::flush;

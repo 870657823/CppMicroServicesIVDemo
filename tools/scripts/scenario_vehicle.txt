@@ -1,4 +1,4 @@
-install DsHealthMonitor.dll
+install DsHealthMonitor
 dashboard
 speed 80
 dashboard
@@ -7,6 +7,6 @@ unlock
 dashboard
 uninstall DoorLockEcu
 dashboard
-install DoorLockEcu.dll
+install DoorLockEcu
 dashboard
 quit

@@ -1,5 +1,5 @@
 echo 你好
-install ExtraCommands.dll
+install ExtraCommands
 help
 echo 你好，我是热插进来的命令
 greetall 世界

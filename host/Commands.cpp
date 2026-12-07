@@ -74,15 +74,23 @@ public:
       std::cout << "用法: install <DLL路径或plugins/available目录下的文件名>\n";
       return;
     }
-    // 先按原样找（全路径），找不到则依次回退到 plugins、available 目录找同名文件
-    std::string path = args;
-    for (auto const* dir : { "", "\\plugins\\", "\\available\\" }) {
-      std::string candidate = fs::exists(path) ? path : ExeDir() + dir + args;
-      if (fs::exists(candidate)) {
-        path = candidate;
-        break;
+    // 解析顺序：原样路径 → exe目录 → plugins/ → available/；
+    // 每处先试原名，再试"原名+平台后缀"（脚本可写无扩展名的跨平台名字，
+    // 如 install ClimateEcu —— Windows 找 .dll，Linux 找 .so）。
+    std::string path;
+    for (auto const* dir : { "", "/plugins/", "/available/" }) {
+      for (auto const& cand : { ExeDir() + dir + args,
+                                ExeDir() + dir + args + SharedLibSuffix() }) {
+        if (fs::exists(cand)) {
+          path = cand;
+          break;
+        }
       }
+      if (!path.empty())
+        break;
     }
+    if (path.empty() && fs::exists(args))
+      path = args;
     if (!fs::exists(path)) {
       std::cout << "[错误] 文件不存在: " << args << "（已查找当前目录、plugins、available）\n";
       return;

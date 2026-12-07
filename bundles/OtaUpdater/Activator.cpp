@@ -32,8 +32,8 @@ public:
     std::cout << "[OTA] 云端下发空调固件升级包...\n";
     XLOG_INFO << "ota package received target=climate";
 
-    // 升级包 = available 目录下的新固件 DLL
-    std::string package = ExeDir() + "\\available\\ClimateEcuV2.dll";
+    // 升级包 = available 目录下的新固件（Windows .dll / Linux .so）
+    std::string package = ExeDir() + "/available/ClimateEcuV2" + SharedLibSuffix();
     if (!fs::exists(package)) {
       std::cout << "[OTA] 升级包不存在: " << package << "\n";
       XLOG_ERROR << "ota package missing file=" << package;

@@ -1,7 +1,7 @@
-install ClimateEcu.dll
+install ClimateEcu
 temp 24
 dashboard
-install OtaUpdater.dll
+install OtaUpdater
 ota climate
 dashboard
 uninstall ClimateEcu
