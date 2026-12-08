@@ -15,7 +15,7 @@
 // xlog 是共享库（DLL）：全局状态唯一，host 与日志服务 Bundle 共用同一份。
 // （静态成员跨 DLL 边界的 C4251 警告在本项目中可忽略——所有模块同一套 Debug CRT）
 // 导出宏：Windows 用 __declspec，GCC/Clang 用 visibility（框架同款模式）。
-// 导出宏属于工具链层面的必要特例（规范§14 允许头文件防重复包含等少量条件编译）。
+// 导出宏属于工具链层面的必要特例（允许头文件防重复包含等少量条件编译）。
 #if defined(_WIN32)
 #  ifdef XLOG_BUILDING
 #    define XLOG_API __declspec(dllexport)
@@ -47,13 +47,13 @@ XLOG_API void Init(std::string const& appName, std::string const& logDir,
 /// 停止日志系统（冲刷并关闭）。进程退出前调用。
 XLOG_API void Shutdown();
 
-/// 运行时动态修改日志级别（需求 7）。
+/// 运行时动态修改日志级别。
 XLOG_API void SetLevel(Level level);
 XLOG_API Level GetLevel();
 XLOG_API Level LevelFromString(std::string const& s);           // debug/info/warn/error/off，失败返回 Info
 XLOG_API std::string const& LevelToString(Level level);
 
-/// 给当前线程起名字（需求 3）：同时写入 xlog 的 tid→名字 注册表
+/// 给当前线程起名字：同时写入 xlog 的 tid→名字 注册表
 /// 和 OS 级线程名（调试器可见）。
 XLOG_API void SetCurrentThreadName(std::string const& name);
 

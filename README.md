@@ -21,16 +21,16 @@ CppMicroServices 是一个 C++ 的 **OSGi 式动态服务框架**（起源于德
 
 ## 二、在 CppMicroServices 基础上增加内容
 
-| 增量              | 内容                                                                                                                  | 位置                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **交互式宿主 host**  | 框架启动、compendium（CM + SCR）装载、plugins 目录自动扫描、热插拔命令循环                                                                  | `src/host/`                                          |
-| **命令中心（白板模式）**  | 命令即 `ICommand` 服务，内建 list/services/install/start/stop/uninstall/config/help/loglevel/logdemo；业务插件可热插拔注册新命令          | `src/common/ICommand.h`、`src/host/CommandCenter.cpp` |
-| **xlog 日志系统**   | spdlog 封装 DLL：异步、微秒、线程名、文件：行号、全局序号、跨天归档、动态级别                                                                        | `src/xlog/`                                          |
-| **XLogService** | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件                                                     | `src/bundles/XLogService/`                           |
-| **EventSpy 事件监视器** | 独立监听模块（非教学插件）：监听并打印 Bundle / Service / Framework 三类事件，任何业务场景的动态行为（插件上下线、生命周期状态迁移、服务注册注销）都实时可见——是排查热插拔与模块动态问题的内置诊断设施 | `src/bundles/EventSpy/`                              |
-| **车载 SOA 场景包**  | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `src/bundles/`                                       |
-| **教学插件**        | ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例）                                                    | `src/bundles/`                                       |
-| **场景与回归体系**     | 8 个 stdin 场景脚本 + `run_all.sh`（9 项断言，含日志文件检查）                                                                        | `tools/scripts/`                                     |
+| 增量                 | 内容                                                                                                                  | 位置                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **交互式宿主 host**     | 框架启动、compendium（CM + SCR）装载、plugins 目录自动扫描、热插拔命令循环                                                                  | `src/host/`                                          |
+| **命令中心（白板模式）**     | 命令即 `ICommand` 服务，内建 list/services/install/start/stop/uninstall/config/help/loglevel/logdemo；业务插件可热插拔注册新命令          | `src/common/ICommand.h`、`src/host/CommandCenter.cpp` |
+| **xlog 日志系统**      | spdlog 封装 DLL：异步、微秒、线程名、文件：行号、全局序号、跨天归档、动态级别                                                                        | `src/xlog/`                                          |
+| **XLogService**    | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件                                                     | `src/bundles/XLogService/`                           |
+| **EventSpy 事件监视器** | 独立监听模块：监听并打印 Bundle / Service / Framework 三类事件，任何业务场景的动态行为（插件上下线、生命周期状态迁移、服务注册注销）都实时可见——是排查热插拔与模块动态问题的内置诊断设施        | `src/bundles/EventSpy/`                              |
+| **车载 SOA 场景包**     | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `src/bundles/`                                       |
+| **教学插件**           | ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例）                                                                     | `src/bundles/`                                       |
+| **场景与回归体系**        | 8 个 stdin 场景脚本 + `run_all.sh`（9 项断言，含日志文件检查）                                                                        | `tools/scripts/`                                     |
 
 
 ## 三、构建与测试

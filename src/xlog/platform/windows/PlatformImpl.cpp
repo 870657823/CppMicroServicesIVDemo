@@ -1,5 +1,5 @@
 // ============================================================================
-// PlatformWindows.cpp —— xlog Platform 接口的 Windows 实现（规范§14）
+// PlatformWindows.cpp —— xlog Platform 接口的 Windows 实现
 // ============================================================================
 
 #include "../Platform.h"

@@ -4,7 +4,7 @@
 
 namespace demo {
 
-// 白板命令的元数据属性名（常量集中定义，避免散落的字符串字面量——规范§2）
+// 白板命令的元数据属性名（常量集中定义，避免散落的字符串字面量）
 constexpr const char* kCommandNameProp = "command.name";
 constexpr const char* kCommandUsageProp = "command.usage";
 

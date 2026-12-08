@@ -113,12 +113,12 @@ add_subdirectory(src/common)
 add_subdirectory(src/xlog)
 add_subdirectory(src/host)
 
-# 源码统一放在 src/ 下（规范§16）；插件由后续开发任务逐个 add_subdirectory 到 src/bundles/。
+# 源码统一放在 src/ 下；插件由后续开发任务逐个 add_subdirectory 到 src/bundles/。
 add_subdirectory(src/bundles/EventSpy)
 add_subdirectory(src/bundles/ResourceDemo)
 add_subdirectory(src/bundles/ExtraCommands)
 add_subdirectory(src/bundles/XLogService)
-# 工业篇：车载 SOA 中间件（方案 B）
+# 车载 SOA 中间件场景包
 add_subdirectory(src/bundles/VehicleSpeedEcu)
 add_subdirectory(src/bundles/DoorLockEcu)
 add_subdirectory(src/bundles/ClimateEcu)

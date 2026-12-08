@@ -1,4 +1,4 @@
-# XLogService —— 知识点⑨：自定义 LogService 实现（xlog 替代框架自带 LogServiceImpl）
+# XLogService —— 自定义 LogService 实现（xlog 替代框架自带 LogServiceImpl）
 #
 # 框架的日志是"服务化"的：coreCtx->logger 发现注册表里有 LogService 服务就路由过去。
 # 本 Bundle 提供基于 xlog 的实现——于是 SCR/CM 等 compendium 的内部日志

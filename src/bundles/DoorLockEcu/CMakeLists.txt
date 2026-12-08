@@ -1,4 +1,4 @@
-# DoorLockEcu —— 门锁 ECU（车载 SOA·工业篇）
+# DoorLockEcu —— 门锁 ECU
 # 基线 ECU：随 host 启动自动装载。
 add_demo_bundle(DoorLockEcu
   BUNDLE_NAME DoorLockEcu

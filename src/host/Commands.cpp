@@ -197,7 +197,7 @@ private:
   cppmicroservices::BundleContext m_ctx;
 };
 
-// loglevel [级别]：查看/运行时动态修改日志级别（需求 7，不重启）
+// loglevel [级别]：查看/运行时修改日志级别（立即生效，不重启）
 class LogLevelCommand : public ICommand
 {
 public:
@@ -214,7 +214,7 @@ public:
   }
 };
 
-// logdemo：现场演示 xlog 的全部接口（需求 2/3/4/12/14），产物在 logs/ 目录
+// logdemo：现场演示 xlog 的全部接口（分级/Hex/EVERY/CHANGE/耗时/线程名），产物在 logs/ 目录
 class LogDemoCommand : public ICommand
 {
 public:
@@ -226,25 +226,25 @@ public:
     XLOG_WARN << "logdemo warn message";
     XLOG_ERROR << "logdemo error message";
 
-    // 十六进制数据帧（需求 12）
+    // 十六进制数据帧
     unsigned char frame[] = { 0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x00, 0xFF, 0x10 };
     XLOG_INFO << "hex frame: " << xlog::Hex(frame, sizeof frame);
 
-    // 每 2 次调用打一次（需求 12）：连敲几次 logdemo 观察
+    // 每 2 次调用打一次：连敲几次 logdemo 观察
     XLOG_EVERY(2, ::xlog::Level::kInfo) << "XLOG_EVERY(2) fired";
 
-    // 变化检测（需求 12）：静态值在奇偶间变化，变了打日志，没变打 "."
+    // 变化检测：静态值在奇偶间变化，变了打日志，没变打 "."
     static std::atomic<int> sensor{ 0 };
     int value = ++sensor % 2;
     XLOG_CHANGE(value) << "sensor parity changed to " << value;
 
-    // 作用域耗时（需求 12）
+    // 作用域耗时
     {
       XLOG_TIME_TAKE;
       std::this_thread::sleep_for(std::chrono::milliseconds(3));
     }
 
-    // 工作线程演示线程名（需求 3）
+    // 工作线程演示线程名
     std::thread([] {
       xlog::SetCurrentThreadName("logdemo-worker");
       XLOG_INFO << "hello from a named worker thread";

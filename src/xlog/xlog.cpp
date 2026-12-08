@@ -25,13 +25,13 @@ struct State
   std::shared_ptr<spdlog::sinks::sink> fileSink;       // 当前日志文件的 sink（归档时要换掉）
   std::shared_ptr<spdlog::sinks::sink> consoleSink;
   std::atomic<int> level{ static_cast<int>(Level::kDebug) };
-  std::atomic<unsigned long long> seq{ 0 };            // 需求 14：全局递增序号
+  std::atomic<unsigned long long> seq{ 0 };            // 全局递增序号
   std::string currentPath;                             // <app>.<hostname>.log
   std::string archivePrefix;                           // <app>.<hostname>.<pid>.
   int currentDate = -1;                                // 当前日志所属日期 yyyymmdd（跨天归档用）
   std::mutex rotateMutex;
   std::mutex tidMapMutex;
-  std::unordered_map<std::string, std::string> tidNames; // tid字符串 → 线程名（需求 3）
+  std::unordered_map<std::string, std::string> tidNames; // tid字符串 → 线程名
 };
 std::unique_ptr<State> g;
 
@@ -49,7 +49,7 @@ std::string ThreadName(std::string const& tid)
   return it == g->tidNames.end() ? tid : it->second;
 }
 
-/// 微秒级时间戳（需求 2）："YYYY-MM-DD HH:MM:SS.ffffff"，并输出日期整数
+/// 微秒级时间戳："YYYY-MM-DD HH:MM:SS.ffffff"，并输出日期整数
 std::string Timestamp(int& dateOut)
 {
   auto now = std::chrono::system_clock::now();
@@ -75,7 +75,7 @@ std::string Basename(const char* path)
   return pos == std::string::npos ? s : s.substr(pos + 1);
 }
 
-/// 需求 1：跨天归档。当前文件名恒定，跨天把旧文件改名成带日期时间的归档名。
+/// 跨天归档。当前文件名恒定，跨天把旧文件改名成带日期时间的归档名。
 /// Windows 下打开中的文件不能改名，所以要先把 file sink 从 logger 摘下来
 /// （等 shared_ptr 析构、文件关闭）再改名，最后挂上新 sink。
 void MaybeRotateLocked(int today)
@@ -111,7 +111,7 @@ void MaybeRotateLocked(int today)
   g->logger->sinks().push_back(g->fileSink);
 }
 
-/// 需求 1：启动时清理过期归档（解析文件名中的 YYYYMMDD，过期即删；从不压缩，
+/// 启动时清理过期归档（解析文件名中的 YYYYMMDD，过期即删；从不压缩，
 /// 当天的归档保留为纯 .log——查问题不用解压）。
 void CleanupOldArchives(std::string const& logDir, std::string const& archivePrefix,
                         int retentionDays, int today)
@@ -164,16 +164,16 @@ void Init(std::string const& appName, std::string const& logDir,
   Timestamp(today); // 只取日期
   CleanupOldArchives(logDir, g->archivePrefix, retentionDays, today);
 
-  // 需求 8：异步（队列 8192，1 个写盘线程）
+  // 异步（队列 8192，1 个写盘线程）
   spdlog::init_thread_pool(8192, 1);
   g->consoleSink = std::make_shared<spdlog::sinks::stdout_sink_mt>();
   g->fileSink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(g->currentPath, /*truncate=*/false);
   g->logger = std::make_shared<spdlog::async_logger>(
     appName, spdlog::sinks_init_list{ g->consoleSink, g->fileSink },
     spdlog::thread_pool(), spdlog::async_overflow_policy::overrun_oldest);
-  // 整行已在调用线程格式化好（需求 5：格式唯一），sink 只做搬运
+  // 整行已在调用线程格式化好（格式全库唯一），sink 只做搬运
   g->logger->set_pattern("%v");
-  g->logger->set_level(spdlog::level::trace); // 级别由 xlog 自己把关（需求 7 动态调整）
+  g->logger->set_level(spdlog::level::trace); // 级别由 xlog 自己把关（运行时动态调整）
   g->currentDate = today;
   g->level = static_cast<int>(level);
 
@@ -234,7 +234,7 @@ void Write(Level level, const char* file, int line, std::string const& text)
   if (!g || static_cast<int>(level) < g->level.load())
     return;
 
-  // ★ 全部字段在调用线程上捕获并格式化（需求 2/3/4/14），
+  // ★ 全部字段在调用线程上捕获并格式化（微秒时间/线程/序号），
   //   异步队列里流转的只是这行成品字符串。
   int today = 0;
   std::string const ts = Timestamp(today);
@@ -248,7 +248,7 @@ void Write(Level level, const char* file, int line, std::string const& text)
   unsigned long long const seq = ++g->seq;
 
   std::ostringstream rec;
-  // 字段空格分隔、无括号（需求 9/10）：
+  // 字段空格分隔、无括号：
   // 序号 时间(微秒) 级别 线程id 线程名 文件:行号 内容
   rec << seq << ' ' << ts << ' ' << LevelToString(level) << ' '
       << tid << ' ' << ThreadName(tid) << ' '
