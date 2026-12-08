@@ -1,7 +1,7 @@
 // OtaUpdater —— OTA 升级服务：ota climate 命令 = 运行中安装并激活 ClimateEcuV2.dll 新固件。
 
 #include "ICommand.h"
-#include "Platform.h"
+#include "platform/Platform.h"
 #include "xlog.h"
 
 #include "cppmicroservices/Bundle.h"

@@ -1,5 +1,5 @@
 #include "xlog.h"
-#include "Platform.h"
+#include "platform/Platform.h"
 
 #include <spdlog/async.h>
 #include <spdlog/sinks/basic_file_sink.h>

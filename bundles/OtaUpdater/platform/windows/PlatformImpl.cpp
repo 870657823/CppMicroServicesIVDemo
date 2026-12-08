@@ -1,5 +1,5 @@
 // PlatformWindows.cpp —— OtaUpdater 平台接口的 Windows 实现
-#include "Platform.h"
+#include "../Platform.h"
 
 #include <windows.h>
 

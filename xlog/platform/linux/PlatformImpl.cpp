@@ -2,7 +2,7 @@
 // PlatformLinux.cpp —— xlog Platform 接口的 Linux 实现（规范§14）
 // ============================================================================
 
-#include "Platform.h"
+#include "../Platform.h"
 
 #include <pthread.h>
 #include <unistd.h>

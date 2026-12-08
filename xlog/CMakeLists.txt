@@ -2,14 +2,14 @@
 #
 # 共享库的原因：xlog 含全局状态（序号/级别/线程名表/文件句柄），
 # 必须全进程唯一一份——host 和 XLogService Bundle 都链接同一个 xlog.dll。
-add_library(xlog SHARED xlog.cpp xlog.h Platform.h)
+add_library(xlog SHARED xlog.cpp xlog.h platform/Platform.h)
 target_compile_definitions(xlog PUBLIC SPDLOG_HEADER_ONLY PRIVATE XLOG_BUILDING)
 
 # 平台实现拆分：新增平台时加一条 elseif 和对应实现文件
 if(WIN32)
-  target_sources(xlog PRIVATE PlatformWindows.cpp)
+  target_sources(xlog PRIVATE platform/windows/PlatformImpl.cpp)
 elseif(UNIX)
-  target_sources(xlog PRIVATE PlatformLinux.cpp)
+  target_sources(xlog PRIVATE platform/linux/PlatformImpl.cpp)
   find_package(Threads REQUIRED)
   target_link_libraries(xlog PUBLIC Threads::Threads)
 endif()

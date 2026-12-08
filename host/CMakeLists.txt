@@ -5,11 +5,11 @@
 
 # 平台相关实现按拆文件：不写 #ifdef，由构建系统选择编译哪个。
 set(_host_srcs main.cpp Console.cpp CommandCenter.cpp Commands.cpp
-    Console.h CommandCenter.h Commands.h Platform.h)
+    Console.h CommandCenter.h Commands.h platform/Platform.h)
 if(WIN32)
-  list(APPEND _host_srcs PlatformWindows.cpp)
+  list(APPEND _host_srcs platform/windows/PlatformImpl.cpp)
 elseif(UNIX)
-  list(APPEND _host_srcs PlatformLinux.cpp)
+  list(APPEND _host_srcs platform/linux/PlatformImpl.cpp)
 endif()
 
 add_executable(host ${_host_srcs})

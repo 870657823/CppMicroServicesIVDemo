@@ -1,7 +1,7 @@
 #include "CommandCenter.h"
 
 #include "Console.h"
-#include "Platform.h"
+#include "platform/Platform.h"
 #include "ICommand.h"
 #include "xlog.h"
 

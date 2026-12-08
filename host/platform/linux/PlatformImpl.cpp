@@ -4,7 +4,7 @@
 // 所有 POSIX/Linux 专属调用集中在本文件；其余源码零平台宏。
 // ============================================================================
 
-#include "Platform.h"
+#include "../Platform.h"
 
 #include <limits.h>
 #include <unistd.h>

@@ -1,7 +1,7 @@
 #include "Commands.h"
 
 #include "Console.h"
-#include "Platform.h"
+#include "platform/Platform.h"
 #include "xlog.h"
 
 #include "cppmicroservices/AnyMap.h"

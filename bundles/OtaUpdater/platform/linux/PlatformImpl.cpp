@@ -1,5 +1,5 @@
 // PlatformLinux.cpp —— OtaUpdater 平台接口的 Linux 实现
-#include "Platform.h"
+#include "../Platform.h"
 
 #include <limits.h>
 #include <unistd.h>

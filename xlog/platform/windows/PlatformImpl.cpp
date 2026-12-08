@@ -2,7 +2,7 @@
 // PlatformWindows.cpp —— xlog Platform 接口的 Windows 实现（规范§14）
 // ============================================================================
 
-#include "Platform.h"
+#include "../Platform.h"
 
 #include <windows.h>
 
