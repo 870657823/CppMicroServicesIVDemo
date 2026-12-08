@@ -23,12 +23,12 @@ CppMicroServices 是一个 C++ 的 **OSGi 式动态服务框架**（起源于德
 
 | 增量              | 内容                                                                                                                  | 位置                                           |
 | --------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **交互式宿主 host**  | 框架启动、compendium（CM + SCR）装载、plugins 目录自动扫描、热插拔命令循环                                                                  | `host/`                                      |
-| **命令中心（白板模式）**  | 命令即 `ICommand` 服务，内建 list/services/install/start/stop/uninstall/config/help/loglevel/logdemo；业务插件可热插拔注册新命令          | `common/ICommand.h`、`host/CommandCenter.cpp` |
-| **xlog 日志系统**   | spdlog 封装 DLL：异步、微秒、线程名、文件：行号、全局序号、跨天归档、动态级别                                                                        | `xlog/`                                      |
-| **XLogService** | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件                                                     | `bundles/XLogService/`                       |
-| **车载 SOA 场景包**  | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `bundles/`                                   |
-| **教学插件**        | EventSpy（三类事件监听）、ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例）                                                    | `bundles/`                                   |
+| **交互式宿主 host**  | 框架启动、compendium（CM + SCR）装载、plugins 目录自动扫描、热插拔命令循环                                                                  | `src/host/`                                      |
+| **命令中心（白板模式）**  | 命令即 `ICommand` 服务，内建 list/services/install/start/stop/uninstall/config/help/loglevel/logdemo；业务插件可热插拔注册新命令          | `src/common/ICommand.h`、`src/host/CommandCenter.cpp` |
+| **xlog 日志系统**   | spdlog 封装 DLL：异步、微秒、线程名、文件：行号、全局序号、跨天归档、动态级别                                                                        | `src/xlog/`                                      |
+| **XLogService** | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件                                                     | `src/bundles/XLogService/`                       |
+| **车载 SOA 场景包**  | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `src/bundles/`                                   |
+| **教学插件**        | EventSpy（三类事件监听）、ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例）                                                    | `src/bundles/`                                   |
 | **场景与回归体系**     | 9 个 stdin 场景脚本 + `run_all.sh`（10 项断言，含日志文件检查）                                                                       | `tools/scripts/`                             |
 
 
@@ -41,8 +41,8 @@ CppMicroServices 是一个 C++ 的 **OSGi 式动态服务框架**（起源于德
 - **构建工具**：CMake ≥ 3.17（本机 Windows 4.2 验证通过）
 - **框架**：CppMicroServices v3.8.13，已内置编译（Windows Debug，`thirdparty/CppMicroServices/install`）；Linux 首次构建会自动建到 `install-linux/`（两个平台产物分目录共存）
 
-> 跨平台实现方式：平台差异全部收拢在 `host/Platform{Windows,Linux}.cpp`、
-> `xlog/Platform{Windows,Linux}.cpp`、`bundles/OtaUpdater/Platform{Windows,Linux}.cpp`，
+> 跨平台实现方式：平台差异全部收拢在 `src/host/Platform{Windows,Linux}.cpp`、
+> `src/xlog/Platform{Windows,Linux}.cpp`、`src/bundles/OtaUpdater/Platform{Windows,Linux}.cpp`，
 > 业务代码零 `#ifdef`（规范§14）。插件扫描/安装按平台后缀解析（`.dll`/`.so`），
 > `install` 命令支持无扩展名写法（如 `install ClimateEcu` 两端通吃）。
 

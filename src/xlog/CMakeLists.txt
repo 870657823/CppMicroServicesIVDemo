@@ -15,7 +15,7 @@ elseif(UNIX)
 endif()
 
 # spdlog 头文件来自 CppMicroServices 源码树自带的 third_party（版本 1.15.x）
-get_filename_component(CMS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../thirdparty/CppMicroServices" ABSOLUTE)
+get_filename_component(CMS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../thirdparty/CppMicroServices" ABSOLUTE)
 set(SPDLOG_INCLUDE "${CMS_SRC}/third_party/spdlog/include")
 if(NOT EXISTS "${SPDLOG_INCLUDE}/spdlog/spdlog.h")
   message(FATAL_ERROR "未找到 spdlog 头文件: ${SPDLOG_INCLUDE}")
