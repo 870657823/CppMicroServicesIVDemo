@@ -29,20 +29,19 @@ CppMicroServices 是一个 C++ 的 **OSGi 式动态服务框架**（起源于德
 | **XLogService** | xlog 版 `logservice::LogService` 实现，框架/compendium 内部日志自动汇入统一日志文件                                                     | `src/bundles/XLogService/`                       |
 | **车载 SOA 场景包**  | VehicleSpeedEcu / DoorLockEcu / CentralGateway（基线 ECU+网关）、ClimateEcu/V2（OTA 固件）、OtaUpdater、DsHealthMonitor（DS 健康监测） | `src/bundles/`                                   |
 | **教学插件**        | EventSpy（三类事件监听）、ResourceDemo（Bundle 内嵌资源）、ExtraCommands（白板命令样例）                                                    | `src/bundles/`                                   |
-| **场景与回归体系**     | 9 个 stdin 场景脚本 + `run_all.sh`（10 项断言，含日志文件检查）                                                                       | `tools/scripts/`                             |
+| **场景与回归体系**     | 8 个 stdin 场景脚本 + `run_all.sh`（9 项断言，含日志文件检查）                                                                       | `tools/scripts/`                             |
 
 
 ## 三、构建与测试
 
 ### 平台环境
 
-- **操作系统**：Windows 10/11、Linux（GCC ≥ 7.5 或 Clang ≥ 9）
+- **操作系统**：Windows 10/11（VS2022 验证）、Linux（Ubuntu + GCC 15.2 实机验证，含 WSL）
 - **编译器**：Visual Studio 2022（Windows）/ GCC、Clang（Linux）；C++17
 - **构建工具**：CMake ≥ 3.17（本机 Windows 4.2 验证通过）
 - **框架**：CppMicroServices v3.8.13，已内置编译（Windows Debug，`thirdparty/CppMicroServices/install`）；Linux 首次构建会自动建到 `install-linux/`（两个平台产物分目录共存）
 
-> 跨平台实现方式：平台差异全部收拢在 `src/host/Platform{Windows,Linux}.cpp`、
-> `src/xlog/Platform{Windows,Linux}.cpp`、`src/bundles/OtaUpdater/Platform{Windows,Linux}.cpp`，
+> 跨平台实现方式：平台差异全部收拢在 `src/{host,xlog,bundles/OtaUpdater}/platform/{windows,linux}/PlatformImpl.cpp`，
 > 业务代码零 `#ifdef`（规范§14）。插件扫描/安装按平台后缀解析（`.dll`/`.so`），
 > `install` 命令支持无扩展名写法（如 `install ClimateEcu` 两端通吃）。
 
@@ -66,6 +65,11 @@ bash tools/scripts/build_linux.sh --skip-framework # 之后只建项目
 产物在 `build/bin/Debug/`：`host.exe` + 框架 DLL（自动拷贝）+ `plugins/` + `available/`。
 VS2022 可直接打开生成的 `build/CppMicroServicesDemo.sln` 开发调试。
 
+> ⚠ 注意：请务必**全量构建**（不要只编 host 目标）。若启动后出现
+> "（plugins 目录为空，可用 install 命令手动安装插件）"，说明 bundles 未编译——
+> 此时所有插件命令（dashboard/speed 等）均不可用，重新执行完整构建即可。
+> 结构变动（如 src 搬迁）后建议 `rm -rf build` 重建。
+
 ### 测试
 
 ```bash
@@ -73,7 +77,7 @@ VS2022 可直接打开生成的 `build/CppMicroServicesDemo.sln` 开发调试。
 cd build/bin/Debug
 ./host.exe
 
-# 一键回归：10 项断言（含日志文件内容检查）
+# 一键回归：9 项断言（含日志文件内容检查）
 bash tools/scripts/run_all.sh    # 两个平台通用（自动探测 host/host.exe）
 ```
 
@@ -88,6 +92,7 @@ bash tools/scripts/run_all.sh    # 两个平台通用（自动探测 host/host.e
 | 故障降级 | `scenario_vehicle.txt` | ECU 掉线 → 仪表盘降级运行 → 装回恢复；DS 健康报告实时反映 |
 | OTA 升级 | `scenario_vehicle_ota.txt` | `ota climate` 行驶中刷入 ClimateEcuV2，ranking=10 无缝接管 |
 | 云端配置 | `scenario_vehicle_config.txt` | `config set demo.climate target_temp 20` 经 CM 推送到 ECU |
+| 配置继承与 pid 警告 | `scenario_vehicle_config2.txt` | OTA 后 CM 向新固件重放配置；pid 输错时 config 命令警告 |
 | 事件风暴 | `scenario_events.txt` | stop/start/uninstall/install 的完整事件序列慢动作 |
 | 白板命令 | `scenario_commands.txt` | 运行中热插 `echo` 命令，help 动态更新 |
 

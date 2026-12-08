@@ -1,0 +1,66 @@
+[启动] declarative_services 状态=活动(ACTIVE)
+8 2026-12-08 10:42:45.339726 info 34288 main CommandCenter.cpp:48 bundle started name=declarative_services
+
+----- 扫描 plugins 目录 -----
+（plugins 目录为空，可用 install 命令手动安装插件）
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+[host监听] Service 事件，来源 Bundle: system_bundle
+
+cms> dashboard
+未知命令: dashboard（输入 help 查看可用命令）
+
+cms> help
+可用命令（来自服务注册表，插件热插后自动更新）：
+  config set <pid> <键> <值> —— 通过 ConfigurationAdmin 向指定 pid 推送配置（运行时生效）
+  help —— 显示本帮助（动态枚举服务注册表）
+  install <文件名> —— 安装并启动插件（自动在 plugins/、available/ 下找）
+  list —— 列出所有 Bundle（ID/符号名/生命周期状态/文件位置）
+  logdemo —— 现场演示 xlog 全部接口（Hex/EVERY/CHANGE/耗时/线程名）
+  loglevel [debug|info|warn|error|off] —— 查看/动态修改日志级别（不重启）
+  services —— 列出服务注册表（接口/属性/来源 Bundle）
+  start <id|符号名> —— 启动 Bundle（触发 Activator::Start）
+  stop <id|符号名> —— 停止 Bundle（触发 Activator::Stop，服务随之注销）
+  uninstall <id|符号名> —— 卸载 Bundle（Windows 下 DLL 文件仍被进程占用）
+  quit —— 停止框架并退出
+（提示：同一个类的实例可注册多条命令，如 start/stop/uninstall）
+
+cms> speed 80
+未知命令: speed（输入 help 查看可用命令）
+
+cms> services
+
+----- 服务注册表 -----
+  接口: [cppmicroservices::service::cm::ConfigurationAdmin]
+        service.id=1  ranking=<无>  来自: configuration_admin
+  接口: [cppmicroservices::service::component::runtime::ServiceComponentRuntime]
+        service.id=2  ranking=<无>  来自: declarative_services
+  接口: [cppmicroservices::service::cm::ConfigurationListener]
+        service.id=3  ranking=<无>  来自: declarative_services
+  接口: [demo::ICommand]
+        service.id=4  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=5  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=6  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=7  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=8  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=9  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=10  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=11  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=12  ranking=<无>  来自: system_bundle
+  接口: [demo::ICommand]
+        service.id=13  ranking=<无>  来自: system_bundle
