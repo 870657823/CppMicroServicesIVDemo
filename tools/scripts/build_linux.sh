@@ -19,14 +19,9 @@ BUILD_TYPE="${BUILD_TYPE:-Debug}"
 if [ "${1:-}" != "--skip-framework" ]; then
   echo "==> [1/2] 构建 CppMicroServices 框架（$BUILD_TYPE）"
   if [ ! -f "$CMS_DIR/third_party/boost/nowide/CMakeLists.txt" ]; then
-    # 完整项目包已内置该子模块；仅在源码树为 git 克隆且子模块为空时才需要 git
-    if command -v git >/dev/null 2>&1 && [ -d "$CMS_DIR/.git" ]; then
-      git -C "$CMS_DIR" submodule update --init third_party/boost/nowide
-    else
-      echo "错误：缺少 third_party/boost/nowide（框架必需的子模块）。"
-      echo "请使用含 thirdparty 的完整项目包，或自行获取 boost/nowide 源码放入该目录。"
-      exit 1
-    fi
+    echo "错误：缺少 third_party/boost/nowide（框架必需的子模块）。"
+    echo "请使用含 thirdparty 的完整项目包，或自行获取 boost/nowide 源码放入该目录。"
+    exit 1
   fi
   cmake -S "$CMS_DIR" -B "$CMS_DIR/build-linux" \
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
